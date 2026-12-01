@@ -48,7 +48,7 @@ Interlocks the Pico enforces (any front end, any command):
 - FETCH checks the A/B switch on arrival; wrong side after one corrective revolution = `SIDE` fault.
 - Stall, bind, wrong-way, limit and read failures stop the motor and latch a fault until `CLEAR`.
 
-**To add with the service** (small firmware change): the Pico announces events as they happen, as lines starting `EVT`, so the service doesn't poll for them: `EVT svc PLAY|PROGRAM`, `EVT set tap|hold`, `EVT tonearm closed|open`, `EVT fault <text>`.
+**To add with the service** (small firmware change): the Pico announces events as they happen, as lines starting `EVT`, so the service doesn't poll for them: `EVT svc PLAY|PROGRAM`, `EVT set tap|hold`, `EVT tonearm closed|open`, `EVT key <name> down|up`, `EVT enc <+n|-n>`, `EVT fault <text>`.
 
 ## The source contract (bus)
 
@@ -105,19 +105,48 @@ One flow for the screen and the app, driven by `jb-source-records/prompt`:
 
 The service makes the magazine limp first, the Set tap (or app Confirm) runs `TEACHSLOT`, and it moves to the next step. The same pattern covers magazine Home, gripper Home and Play, the gripper cam-switch edges (with the magazine at a slot, per the rule above) and re-teaching one slot after a repair. Results are saved with `DUMP` only at the end, after a summary the owner accepts.
 
+## The 440's own Pi
+
+Settled 2026-11-30: the 440 has **its own Pi** running the Juk3box platform with `jb-source-records` beside the usual sources (phone, Helper app, Apple TV / AirPlay). Today that's the Pi 4 used for the conversion (`hybridjukepi`); it will likely move to a **Pi 5 with more RAM**. The Pico connects to it by USB.
+
+## The audio path
+
+Settled 2026-11-30:
+
+```
+tonearm magnetic cartridge -> preamp -> HiFiBerry DAC+ADC (ADC in)
+                                              |
+            iPhone / Apple TV / AirPlay -> mixed on the Pi
+                                              |
+                              HiFiBerry DAC out -> amp -> speakers
+```
+
+- The record's audio goes **through the Pi**, so the Pi mixes it with the other sources and everything leaves by one output. The same capture feeds **Learn** (the 15 s clip), the **analyzer and lights** (vinyl drives the light shows like any song) and the Sidecar-style check.
+- Consequences to design for: records are only heard while the Pi's audio is up (the record source should report `no_audio` if the capture or output fails); the ADC-to-DAC path must stay low-latency (target well under 30 ms) so it never sounds late against the tonearm; the input level needs a gain/trim setting in the admin.
+- The **amp relay** (GP22, wired, not driven yet) switches with the audio: on when anything plays, off after an idle delay.
+
+## Selection keypad and encoder: on the same Pico
+
+Settled 2026-11-30: **no separate keyboard Pico.** The keypad goes on the 440's Pico through the **GPIO expander** already wired (PCF8575 at I2C 0x27). The Pico stays dumb about meaning: it reports what a human pressed as `EVT key <name> down|up` lines, and the Pi turns keys into selections with the same config-driven mapping as `jb-input` (letters A to V without I and O, digits 1 to 8; the selection-entry module from the Keyboard Input Build Brief is reused).
+
+Design notes:
+
+- **Keys must not be missed during a move.** The Pico's move loops are busy; either poll the expander inside them as well as in the idle loop, or wire the PCF8575's **INT** pin to a spare GPIO so a key press is caught the moment it happens. INT is the better choice.
+- **The rotary encoder goes on direct Pico pins, not the expander.** Quadrature read over I2C polling loses steps; `rotaryio` needs two adjacent GPIOs. Spare adjacent pairs today: GP2/GP3, GP4/GP5, GP16/GP17, GP18/GP19. Its push switch can go on the expander.
+- The expander shares the I2C bus with the mux and the AS5600 encoders; key polling must leave the magazine encoder's reads on time (short reads, not during a magazine move's tight loop unless measured).
+
 ## Hardware still to come (owner building, weeks off)
 
-- **Selection keypad and rotary encoder.** Proposed: reuse `jb-input` and the keyboard Pico pattern from the Keyboard Input Build Brief (a separate Pico as a USB keyboard), with a 440 key map in config: letters A to V without I and O, digits 1 to 8. The motion Pico stays motion-only.
-- **Preamp and amp.** The amp relay is wired on GP22 (not driven yet). Learn and the analyzer/lights need the turntable audio into the Pi (an ADC such as the Sidecar's HiFiBerry DAC+ADC, or the preamp's line out into one).
+- **Keypad and encoder** (above).
+- **Preamp, HiFiBerry DAC+ADC and amp** (audio path above).
 - **Jaw sensor** for record present (above).
 
 ## Open decisions
 
-1. **Which Pi runs it.** The 440's Pi 4 (`hybridjukepi`) would run the Juk3box platform with `jb-source-records`; confirm, and whether it also keeps the other sources.
-2. **The audio path** for Learn and the lights (which ADC, where the preamp taps off).
-3. **The 440 keypad layout** and whether it reuses jb-input as proposed.
-4. **ACRCloud** account (trial first) or another service.
-5. **Printed title strips** from the learned library, as well as the on-screen song board (nice to have).
+1. **Recognition service** for Learn: ACRCloud is the pick; no trial until Learn is being built.
+2. **The 440 keypad's key list** (which letters and digits are physical keys, plus any Reset/function keys) and its expander pin map.
+3. **Mixing policy** when a record and a phone song overlap (the queue plays one source at a time, so this is mainly fades and announcements).
+4. **Printed title strips** from the learned library, as well as the on-screen song board (nice to have).
 
 ## Build order (when the hardware is ready)
 
@@ -126,4 +155,4 @@ The service makes the magazine limp first, the Set tap (or app Confirm) runs `TE
 3. Service switch behaviour (modes, Set tap/hold, load helper).
 4. Guided calibration (screen + app).
 5. Learn (needs the audio path and the ID service).
-6. Keypad (with jb-input), amp relay, jaw sensor as each arrives.
+6. Keypad (expander `EVT key` lines + the selection-entry module), encoder, audio path and amp relay, jaw sensor as each arrives.
