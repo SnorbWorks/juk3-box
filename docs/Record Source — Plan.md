@@ -48,7 +48,7 @@ Interlocks the Pico enforces (any front end, any command):
 - FETCH checks the A/B switch on arrival; wrong side after one corrective revolution = `SIDE` fault.
 - Stall, bind, wrong-way, limit and read failures stop the motor and latch a fault until `CLEAR`.
 
-**To add with the service** (small firmware change): the Pico announces events as they happen, as lines starting `EVT`, so the service doesn't poll for them: `EVT svc PLAY|PROGRAM`, `EVT set tap|hold`, `EVT tonearm closed|open`, `EVT key <name> down|up`, `EVT enc <+n|-n>`, `EVT fault <text>`.
+**To add with the service** (small firmware change): the Pico announces events as they happen, as lines starting `EVT`, so the service doesn't poll for them: `EVT svc PLAY|PROGRAM`, `EVT set tap|hold`, `EVT tonearm closed|open`, `EVT fault <text>`. (Keys and the knob go to the Pi as a USB keyboard instead, below.)
 
 ## The source contract (bus)
 
@@ -73,6 +73,8 @@ Notes:
 ## The service switch
 
 Wired and mapped 2026-11-30: **PLAY** = neither pin, **PROGRAM** = GP10, **SET** = GP11 (momentary, springs back to PROGRAM, reachable only through PROGRAM). The Pico debounces it (PLAY/PROGRAM must hold 1 s) and counts Set taps (< 2 s) and holds (>= 2 s).
+
+This differs from the wiring sheet's guess (stock On = GP10 = Play, Off = neither = Program, Scan = GP11 = Calibrate jog); the bench mapping and the owner's labels win. One consequence: the sheet chose "neither = Program" so a **broken wire** reads as the safe idle mode. With the bench mapping a broken GP10 wire reads as PLAY. Acceptable (PLAY only plays what's picked, and every interlock still holds), but the admin should show the live switch position so a wrong reading is easy to spot.
 
 | Position | Meaning |
 |---|---|
@@ -127,13 +129,22 @@ tonearm magnetic cartridge -> preamp -> HiFiBerry DAC+ADC (ADC in)
 
 ## Selection keypad and encoder: on the same Pico
 
-Settled 2026-11-30: **no separate keyboard Pico.** The keypad goes on the 440's Pico through the **GPIO expander** already wired (PCF8575 at I2C 0x27). The Pico stays dumb about meaning: it reports what a human pressed as `EVT key <name> down|up` lines, and the Pi turns keys into selections with the same config-driven mapping as `jb-input` (letters A to V without I and O, digits 1 to 8; the selection-entry module from the Keyboard Input Build Brief is reused).
+Settled 2026-11-30: **no separate keyboard Pico.** The keypad and knob are on the 440's Pico, already wired as the wiring sheet shows (`Rock-Ola 440 Wiring`, rev. Nov 17, 2026):
+
+| Part | Wiring |
+|---|---|
+| **Keypad**: 28 keys (A to V without I and O, 1 to 8) as a 5 x 6 matrix, no diodes, plus CANCEL | PCF8575 expander on the main I2C bus (GP0 SDA / GP1 SCL, not behind the mux). Rows P00 to P04, columns P05 to P07 and P10 to P12, CANCEL (normally closed) on P13, P14 to P17 spare |
+| **Expander INT** | GP5: goes low when a key changes, so the keypad is scanned only on events and a press during a motor move isn't lost |
+| **Rotary knob** (KY-040) | Direct Pico pins: CLK GP2, DT GP3, SW GP4 (a fast spin read over I2C would miss steps) |
+
+Address: the sheet says 0x20 (A0 to A2 to GND), but the bench scan on 2026-11-27 found the PCF8575 at **0x27**; firmware should scan for it rather than assume.
+
+**How keys reach the Pi:** as the sheet plans, the Pico also presents itself as a **USB keyboard** (HID, beside the serial port), the same way the 435's JB Keypad does (`firmware/pico-keypad`). Then **`jb-input` works unchanged** with a 440 key map in its config, and the selection-entry module turns letter + digit into a slot. The Pico gives keys no meaning; the motion firmware and the keypad scanner share the chip but not their logic.
 
 Design notes:
 
-- **Keys must not be missed during a move.** The Pico's move loops are busy; either poll the expander inside them as well as in the idle loop, or wire the PCF8575's **INT** pin to a spare GPIO so a key press is caught the moment it happens. INT is the better choice.
-- **The rotary encoder goes on direct Pico pins, not the expander.** Quadrature read over I2C polling loses steps; `rotaryio` needs two adjacent GPIOs. Spare adjacent pairs today: GP2/GP3, GP4/GP5, GP16/GP17, GP18/GP19. Its push switch can go on the expander.
-- The expander shares the I2C bus with the mux and the AS5600 encoders; key polling must leave the magazine encoder's reads on time (short reads, not during a magazine move's tight loop unless measured).
+- The keypad scan runs only when INT (GP5) fires, and is short, so it never delays the magazine encoder reads on the same I2C bus during a move.
+- Spare Pico pins for later parts (the jaw sensor, a status LED, a 24 V servo-power kill): GP7, GP14, GP16 to GP19 (and GP20 if the lockbar is dropped).
 
 ## Hardware still to come (owner building, weeks off)
 
@@ -144,7 +155,7 @@ Design notes:
 ## Open decisions
 
 1. **Recognition service** for Learn: ACRCloud is the pick; no trial until Learn is being built.
-2. **The 440 keypad's key list** (which letters and digits are physical keys, plus any Reset/function keys) and its expander pin map.
+2. **Which key sits on which row/column** of the 5 x 6 matrix (found on the bench with a key monitor, as the switches were), and what CANCEL and the knob do (draft: CANCEL clears an entry / ends a record early; knob = volume, push = pause menu).
 3. **Mixing policy** when a record and a phone song overlap (the queue plays one source at a time, so this is mainly fades and announcements).
 4. **Printed title strips** from the learned library, as well as the on-screen song board (nice to have).
 
@@ -155,4 +166,4 @@ Design notes:
 3. Service switch behaviour (modes, Set tap/hold, load helper).
 4. Guided calibration (screen + app).
 5. Learn (needs the audio path and the ID service).
-6. Keypad (expander `EVT key` lines + the selection-entry module), encoder, audio path and amp relay, jaw sensor as each arrives.
+6. Keypad and knob (Pico as a USB keyboard, as the 435's JB Keypad, + a 440 key map in jb-input), audio path and amp relay, jaw sensor as each arrives.
