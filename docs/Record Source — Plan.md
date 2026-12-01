@@ -4,7 +4,7 @@ Status: **design**, 2026-11-30. The machine side is built and bench-tested; the 
 
 ## The idea
 
-The Rock-Ola 440 conversion (local repo `~/Desktop/Projects/rockola440-owner`, not on GitHub yet) plays real 45s: the magazine turns to a slot, the gripper takes the record to the turntable on the side asked for, the tonearm (which rides on the gripper) drops, and at the end of the record the tonearm switch closes and the record goes back. As of 2026-11-30 that whole cycle runs unassisted (firmware v0.6g, commit bf2433a, including a power-up check that puts a stray record away and parks on side A).
+The Rock-Ola 440 conversion (private repo `SnorbWorks/rockola440-owner`, local `~/Desktop/Projects/rockola440-owner`) plays real 45s: the magazine turns to a slot, the gripper takes the record to the turntable on the side asked for, the tonearm (which rides on the gripper) drops, and at the end of the record the tonearm switch closes and the record goes back. As of 2026-11-30 that whole cycle runs unassisted (firmware v0.6g, commit bf2433a, including a power-up check that puts a stray record away and parks on side A).
 
 The plan is to make those records **one more source in Juk3box**, beside the phone, the Helper app, Apple Music and USB drives: they show on the song board with title, artist and cover art, guests pick them the same way, and the lights and screens follow them like any other song.
 
