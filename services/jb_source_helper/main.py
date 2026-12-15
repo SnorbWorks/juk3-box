@@ -27,6 +27,7 @@ from services.jb_source_helper import avahi, protocol
 from services.jb_source_helper.ble import Wake
 from services.jb_source_helper.phones import Phones
 from services.jb_source_helper.source import TOPIC, Helper
+from services.jb_source_helper.tv import TVWake
 
 SERVICE_NAME = "jb-source-helper"
 DEFAULTS = {
@@ -95,7 +96,8 @@ async def main() -> None:
         log.info("connected to bus at %s:%s", cfg["mqtt_host"], cfg["mqtt_port"])
         phones = Phones(data_dir / "phones.json")
         ble = Wake(jid, log) if cfg["ble"] else None
-        helper = Helper(bus, phones, data_dir, log, jid, cfg["jukebox_name"], ble)
+        helper = Helper(bus, phones, data_dir, log, jid, cfg["jukebox_name"], ble,
+                        tv=TVWake(data_dir, log, cfg["jukebox_name"]))
         commands = await bus.subscribe(f"{TOPIC}/cmd")
         await bus.subscribe("jukebox/jb-core/source")      # which phone has the jukebox
         await bus.subscribe("jukebox/jb-core/queue")       # what's next, for the app's "Up next"

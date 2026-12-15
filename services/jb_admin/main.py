@@ -186,6 +186,7 @@ class Admin:
         "jukebox/jb-display/state": "display",
         "jukebox/jb-source-helper/connected": "helper",
         "jukebox/jb-source-helper/settings": "helper_settings",
+        "jukebox/jb-source-helper/tv": "helper_tv",
         "jukebox/jb-source-helper/catalog/status": "catalog_status",
         "jukebox/jb-source-helper/catalog/genres": "catalog_genres",
         "jukebox/jb-core/source": "source",
@@ -782,6 +783,7 @@ class Admin:
             "bluetooth": self.live.get("bluetooth") or {"on": True},
             "helper": self.live.get("helper") or {"phones": []},
             "helper_settings": self.live.get("helper_settings") or {},
+            "helper_tv": self.live.get("helper_tv") or {"state": "none"},
             "sharing": self.live.get("sharing") or {"on": False},
             "drives": (self.live.get("drives_in") or {}).get("drives") or [],
             "apple_music": self.live.get("catalog_status"),
@@ -809,7 +811,8 @@ class Admin:
         self.log.info("sources: sharing %s", "on" if on else "off")
         return web.json_response({"ok": True})
 
-    HELPER_ACTIONS = {"forget", "rename", "sync", "settings"}
+    # tv_*: letting the jukebox open the app on an Apple TV (jb_source_helper/tv.py).
+    HELPER_ACTIONS = {"forget", "rename", "sync", "settings", "tv_pair", "tv_pin", "tv_cancel", "tv_forget"}
 
     async def helper_action(self, request):
         """The app's phones and switches, carried out by jb-source-helper."""
@@ -818,7 +821,7 @@ class Admin:
             raise web.HTTPNotFound()
         body = await json_body(request)
         cmd = {"action": action}
-        if action in ("forget", "rename"):
+        if action in ("forget", "rename", "tv_pair", "tv_forget"):
             device_id = body.get("device_id")
             if not isinstance(device_id, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,64}", device_id):
                 raise error(400, "Which phone?")
@@ -828,6 +831,11 @@ class Admin:
             if not isinstance(name, str) or not name.strip() or len(name.strip()) > 40:
                 raise error(400, "A name of 1 to 40 characters, please.")
             cmd["name"] = name.strip()
+        if action == "tv_pin":
+            pin = str(body.get("pin") or "").strip()
+            if not re.fullmatch(r"[0-9]{4}", pin):
+                raise error(400, "The 4-digit code on the TV, please.")
+            cmd["pin"] = pin
         if action == "settings":
             for k in ("allow_pairing", "ble"):
                 if k in body:

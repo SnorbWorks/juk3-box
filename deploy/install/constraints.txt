@@ -16,3 +16,23 @@ rpi_ws281x==5.0.0
 segno==1.6.6
 tinytag==2.3.2
 yarl==1.25.1
+# pyatv (opening the app on an Apple TV, jb_source_helper/tv.py), Dec 14, 2026. srptools 2.x
+# breaks pyatv 0.18's pairing (SRPClientSession takes one argument less): kept below 2.
+annotated-types==0.8.0
+cffi==2.1.1
+chacha20poly1305-reuseable==0.13.2
+cryptography==51.0.1
+ifaddr==0.2.0
+miniaudio==1.73
+protobuf==7.37.0
+pyatv==0.18.0
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+requests==2.32.3
+six==1.17.0
+srptools==1.0.1
+tabulate==0.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+zeroconf==0.154.1

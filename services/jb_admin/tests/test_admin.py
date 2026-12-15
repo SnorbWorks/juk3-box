@@ -513,11 +513,16 @@ def test_sources_page_switches_phones_and_sets_up_the_app(tmp_path):
         assert (await client.post("/api/helper/settings", json={"allow_pairing": 1}, headers=H)).status == 200
         assert (await client.post("/api/helper/sync", json={}, headers=H)).status == 200
         assert (await client.post("/api/helper/reboot", json={}, headers=H)).status == 404
+        assert (await client.post("/api/helper/tv_pair", json={"device_id": "tv-1"}, headers=H)).status == 200
+        assert (await client.post("/api/helper/tv_pin", json={"pin": "12a4"}, headers=H)).status == 400
+        assert (await client.post("/api/helper/tv_pin", json={"pin": " 0907 "}, headers=H)).status == 200
         assert admin.bus.sent == [
             ("jukebox/jb-core/cmd", {"action": "use_source", "id": "helper:dev-1"}),
             ("jukebox/jb-source-helper/cmd", {"action": "rename", "device_id": "dev-1", "name": "Bar phone"}),
             ("jukebox/jb-source-helper/cmd", {"action": "settings", "allow_pairing": True}),
             ("jukebox/jb-source-helper/cmd", {"action": "sync"}),
+            ("jukebox/jb-source-helper/cmd", {"action": "tv_pair", "device_id": "tv-1"}),
+            ("jukebox/jb-source-helper/cmd", {"action": "tv_pin", "pin": "0907"}),
         ]
     run(tmp_path, check)
 

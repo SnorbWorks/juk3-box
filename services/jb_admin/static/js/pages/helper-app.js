@@ -1,6 +1,8 @@
 // Sources > App: the Juk3box Helper iPhone app (jb-source-helper). Phones
 // pair from the app itself, with a code on the cabinet; here: which may
 // pair, each phone (rename, sync, forget) and waking the app over Bluetooth.
+// An Apple TV can't be woken that way: the jukebox opens its app instead,
+// once the Apple TV trusts it (a code on the TV, typed here; tv.py).
 // The jukebox's own name is the Setup page's.
 
 import { get, post } from '../api.js';
@@ -9,6 +11,8 @@ import { button, clear, confirmDialog, emptyState, field, h, icon, modal, pageHe
 let timer = null;
 let body = null;
 let lastJson = '';
+let tvDialog = null;      // the open "type the TV's code" dialog: { status, input, close }
+let lastTv = {};          // jukebox/jb-source-helper/tv, as last read
 
 export async function show(main) {
   body = h('div.stack');
@@ -21,6 +25,7 @@ export async function show(main) {
 export function leave() {
   clearInterval(timer);
   timer = null;
+  tvDialog?.close();
 }
 
 async function refresh() {
@@ -32,6 +37,8 @@ async function refresh() {
     return;
   }
   // Only on a change: a re-render would close an open rename box's focus.
+  lastTv = data.helper_tv || {};
+  if (tvDialog) tvDialogUpdate(lastTv);
   const json = JSON.stringify(data);
   if (body?.isConnected && json !== lastJson) {
     lastJson = json;
@@ -68,19 +75,81 @@ function rename(title, current, onSave) {
   input.select();
 }
 
+// Apple TV: the jukebox opens the app (tv.py) -------------------------------
+
+const TV_TEXT = {
+  starting: 'Asking the Apple TV for a code…',
+  code: 'Type the 4-digit code showing on the TV. (Turn the TV on to see it.)',
+  paired: 'Done. The jukebox will open the app on this Apple TV whenever it needs it.',
+};
+
+function tvSetUp(p) {
+  const name = p.name || 'Apple TV';
+  const input = h('input', { type: 'text', inputmode: 'numeric', maxLength: 4, pattern: '[0-9]*', autocomplete: 'off',
+    placeholder: '0000', style: 'font-size:1.6rem;letter-spacing:.4em;width:8ch;text-align:center' });
+  const status = h('p', TV_TEXT.starting);
+  let finished = false;
+  const send = async () => {
+    const pin = input.value.trim();
+    if (!/^[0-9]{4}$/.test(pin)) { toast('The 4-digit code on the TV, please.', 'error'); return false; }
+    try { await post('/api/helper/tv_pin', { pin }); } catch (e) { showError(e); }
+    status.textContent = 'Checking the code…';
+    return false;           // stays open until the jukebox says how it went
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  const m = modal({
+    title: `Let the jukebox open the app on ${name}`,
+    body: h('div.stack',
+      h('p.muted', `When ${name} is the source, the jukebox opens the Juk3box app on it if it isn't already open, `
+        + 'and when a song or Apple Music list needs it. It takes over whatever is on the TV.'),
+      status, field('Code', input)),
+    onClose: () => { tvDialog = null; if (!finished) post('/api/helper/tv_cancel', {}).catch(() => {}); },
+    actions: [{ label: 'Cancel' }, { label: 'Pair', variant: 'primary', onclick: send }],
+  });
+  // Only this attempt's states count, not the last one's (each has its own `since`).
+  tvDialog = { status, input, close: m.close, device: p.device_id, before: lastTv.since,
+    done: () => { finished = true; } };
+  post('/api/helper/tv_pair', { device_id: p.device_id }).catch(e => { showError(e); m.close(); });
+}
+
+function tvDialogUpdate(tv) {
+  const d = tvDialog;
+  if (tv.device_id !== d.device || !tv.since || tv.since === d.before) return;   // not this attempt's yet
+  if (tv.state === 'failed') {
+    d.status.textContent = tv.message || 'That didn\'t work. Close this and try again.';
+    d.done();
+  } else if (tv.state === 'paired') {
+    d.done();
+    toast(TV_TEXT.paired, 'ok');
+    d.close();
+  } else if (TV_TEXT[tv.state] && d.status.textContent !== 'Checking the code…') {
+    d.status.textContent = TV_TEXT[tv.state];
+  }
+}
+
 function phoneRow(p, data) {
   const id = `helper:${p.device_id}`;
   const active = data.source?.active?.id === id;
   const status = [
     active ? 'Has the jukebox' : p.reachable ? 'Here' : 'Not here',
-    p.awake ? 'app open' : p.reachable ? 'app asleep, woken for a pick' : p.last_seen ? `last seen ${when(p.last_seen)}` : null,
+    p.awake ? 'app open'
+      : p.opens_app ? 'app closed, the jukebox opens it when needed'
+      : p.tv ? 'app closed: open it on the TV, or let the jukebox open it'
+      : p.reachable ? 'app asleep, woken for a pick' : p.last_seen ? `last seen ${when(p.last_seen)}` : null,
     p.songs ? `${p.songs} songs${p.synced_at ? `, read ${when(p.synced_at)}` : ''}` : 'library not read yet',
   ].filter(Boolean).join(' · ');
   const name = p.name || 'iPhone';
   return h('div.card.card-pad.phone-row',
-    h('div.stat-icon', icon('smartphone')),
+    h('div.stat-icon', icon(p.tv ? 'tv' : 'smartphone')),
     h('div.phone-text', h('div.stat-value', name), h('div.stat-sub', status)),
     h('div.phone-actions',
+      p.tv && !p.opens_app ? button('Let the jukebox open the app', { onclick: () => tvSetUp(p) }, 'power') : null,
+      p.tv && p.opens_app ? button('Stop opening the app', { onclick: async () => {
+        const ok = await confirmDialog(`Stop opening the app on ${name}?`,
+          `The jukebox won't open the Juk3box app on ${name} any more; picks play only while it's open on the TV. You can set it up again any time.`,
+          { confirm: 'Stop' });
+        if (ok) act('tv_forget', { device_id: p.device_id }, `The jukebox won't open the app on ${name}.`);
+      } }, 'power') : null,
       active ? null : button('Use', { variant: p.reachable ? 'primary' : '', onclick: async () => {
         try { await post('/api/sources/use', { id }); toast(`Switched to ${name}.`, 'ok'); } catch (e) { showError(e); }
       } }),

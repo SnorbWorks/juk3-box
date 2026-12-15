@@ -88,6 +88,14 @@ iOS suspends an idle app, so its WebSocket goes away; the Pi wakes it over Bluet
 
 The Pi holds a command for up to 20 s for its phone to reconnect; after that the pick fails as `no_answer` (the pick doctor's wording: "open Juk3box Helper on your phone").
 
+## Opening the app on an Apple TV
+
+An Apple TV has no Bluetooth wake-up, and tvOS freezes the app when something else is on screen (its WebSocket goes quiet and it never reconnects). The Pi opens the app itself instead, over the Apple TV's Companion protocol (the one the iPhone's Remote uses; pyatv, `services/jb_source_helper/tv.py`): it wakes the Apple TV if it's asleep and launches the app (`com.our-millionaireideas.juk3boxhelper`), taking over whatever is on screen (owner's choice, 2026-12-14). It does this when the Apple TV becomes the source (`jukebox/jb-core/source`), and whenever a command needs its app (a pick, pause/resume, an Apple Music request); then it waits up to 20 s for the app to connect, as for a Bluetooth wake-up. It never reopens the app just because it closed (someone opened something else on purpose).
+
+The Apple TV must trust the Pi first: the owner pairs it once in the admin (Sources > App, "Let the jukebox open the app"). The Apple TV shows a 4-digit code; the admin sends it on. Credentials are kept in `apple-tv.json` in the helper's data folder. A device counts as an Apple TV by its `client_hello` model (`AppleTV…`); it needs to have connected once, so the Pi knows its address. A paired Apple TV is always `reachable`.
+
+Bus commands (`jukebox/jb-source-helper/cmd`): `{"action": "tv_pair", "device_id"}` (starts pairing: a code on the TV), `{"action": "tv_pin", "pin": "1234"}`, `{"action": "tv_cancel"}`, `{"action": "tv_forget", "device_id"}`. The pairing's progress is retained on `jukebox/jb-source-helper/tv`: `{"state": "none" | "starting" | "code" | "failed" | "paired", "device_id", "name", "since", "message"?}` (`since`: the attempt's start, so a page tells it from the last one). Each entry of `connected`'s `phones` adds `tv` (an Apple TV) and `opens_app` (paired: the Pi opens its app).
+
 ## On the jukebox's bus
 
 `jb-source-helper` is a `source` (see [modules.md](modules.md), Roles). Its songs' `item_path` is `helper:<deviceId>/<itemId>`; jb-core sends their picks to it. It publishes, in the Bluetooth source's shapes: `jukebox/jb-source-helper/connected`, `sync`, `now-playing`, `play-error`, `pairing` (the cabinet's code), and `library` (the phone's songs for jb-library). Details in [bus.md](bus.md).

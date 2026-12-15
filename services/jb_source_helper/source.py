@@ -20,13 +20,14 @@ import time
 from pathlib import Path
 
 from shared.files import write_atomic
-from services.jb_source_helper import catalog, protocol, speaker
+from services.jb_source_helper import catalog, protocol, speaker, tv as tvwake
 from services.jb_source_helper.phones import Challenge, Phones
 
 TOPIC = "jukebox/jb-source-helper"
 HELLO_WAIT_S = 10.0
 ANSWER_WAIT_S = 15.0       # an ack from the app (MusicKit can be slow to start a song)
 WAKE_WAIT_S = 20.0         # a sleeping app, woken over Bluetooth LE, coming back
+TV_WAIT_S = 20.0           # an Apple TV's app, opened by the cabinet (tv.py), connecting
 LIBRARY_WAIT_S = 300.0     # a big library over Wi-Fi
 # Paired and seen this recently: picks are sent (waking the app if needed)
 # rather than refused. After that it counts as gone (left the house).
@@ -65,13 +66,14 @@ class Session:
 
 class Helper:
     def __init__(self, bus, phones: Phones, data_dir: Path, log, jukebox_id: str, jukebox_name: str, ble=None,
-                 fetch=catalog.fetch_url):
+                 fetch=catalog.fetch_url, tv=None):
         self.bus, self.phones, self.log = bus, phones, log
         self.topic = TOPIC
         self.data_dir = data_dir
         self.art_dir = data_dir / "artwork"
         self.jukebox_id, self.jukebox_name = jukebox_id, jukebox_name
         self.ble = ble                          # ble.Wake, or None
+        self.tv = tv                            # tv.TVWake: opens the app on a paired Apple TV, or None
         self.sessions: dict[str, Session] = {}
         self.active: str | None = None          # the phone source's device id
         self.challenge: Challenge | None = None
@@ -131,6 +133,8 @@ class Helper:
             return False
         if device_id in self.sessions:
             return True
+        if self.tv and self.tv.can_open(device_id):
+            return True                         # an Apple TV stays home: the cabinet opens its app
         seen = self.phones.phones[device_id].get("last_seen") or 0
         return self.ble is not None and self.ble.running and time.time() - seen < REACHABLE_S
 
@@ -142,9 +146,15 @@ class Helper:
             "awake": d in self.sessions, "music": self.music.get(d) or None,
             "phones": [{**p, "reachable": self.reachable(p["device_id"]), "awake": p["device_id"] in self.sessions,
                         "songs": len(self.library_of(p["device_id"]).get("tracks") or []),
-                        "synced_at": self.library_of(p["device_id"]).get("at")}
+                        "synced_at": self.library_of(p["device_id"]).get("at"),
+                        "tv": tvwake.is_tv(p.get("model")),
+                        "opens_app": bool(self.tv and self.tv.can_open(p["device_id"]))}
                        for p in self.phones.listing()],
         }, retain=True)
+        if self.tv:
+            await self.tv.expire()
+            await self.bus.publish(f"{TOPIC}/tv", {k: v for k, v in self.tv.state.items() if k != "identifier"},
+                                   retain=True)
         await self.bus.publish(f"{TOPIC}/sync", {"state": self.sync_state, "name": name}, retain=True)
         await self.bus.publish(f"{TOPIC}/settings", self.settings(), retain=True)
         # Apple Music's availability follows all of the above.
@@ -206,6 +216,8 @@ class Helper:
             await old.ws.close()
         self.sessions[device_id] = session
         self.phones.seen(device_id, name)
+        if self.tv:
+            self.tv.saw(device_id, remote)
         await self.ble_update()
         # Not the source unless jb-core chose it: a phone arriving while
         # another has the jukebox is offered on the cabinet instead.
@@ -452,6 +464,8 @@ class Helper:
         s = self.sessions.get(device_id)
         if s:
             return s
+        if self.tv and self.tv.can_open(device_id):
+            return await self._open_tv_app(device_id)
         if not self.ble or not self.ble.running:
             raise CommandError("no_answer", "the app isn't connected")
         event = self.came_back.setdefault(device_id, asyncio.Event())
@@ -467,8 +481,61 @@ class Helper:
             raise CommandError("no_answer", "the app didn't wake up")
         return s
 
+    async def _open_tv_app(self, device_id: str) -> Session:
+        """An Apple TV's app isn't connected (tvOS froze it, or it was
+        closed): open it, taking over the screen, and wait for it (tv.py)."""
+        event = self.came_back.setdefault(device_id, asyncio.Event())
+        event.clear()
+        name = self.phones.name_of(device_id)
+        self.log.info("opening the app on %s", name)
+        try:
+            await self.tv.open_app(device_id)
+        except Exception as e:
+            self.log.warning("couldn't open the app on %s: %s", name, e)
+            raise CommandError("no_answer", f"couldn't open the app on {name}")
+        try:
+            await asyncio.wait_for(event.wait(), TV_WAIT_S)
+        except asyncio.TimeoutError:
+            pass
+        s = self.sessions.get(device_id)
+        if not s:
+            self.log.warning("opened the app on %s, but it didn't connect", name)
+            raise CommandError("no_answer", "the app didn't connect")
+        return s
+
+    async def _wake_quietly(self, device_id: str) -> None:
+        try:
+            await self.session_for(device_id)
+        except CommandError:
+            pass
+
+    async def tv_command(self, action: str, cmd: dict) -> None:
+        """The admin's Apple TV pairing (Sources > App), tv.py."""
+        device_id = cmd.get("device_id")
+        if action == "tv_pair":
+            p = self.phones.phones.get(device_id) if isinstance(device_id, str) else None
+            if p and tvwake.is_tv(p.get("model")):
+                self.tv.name = self.jukebox_name       # how the cabinet is listed on the Apple TV
+                await self.tv.pair_begin(device_id, self.phones.name_of(device_id))
+        elif action == "tv_pin":
+            pin = str(cmd.get("pin") or "").strip()
+            if pin.isdigit() and len(pin) == 4:
+                await self.tv.pair_finish(pin)
+                if self.tv.state.get("state") == "paired" and self.active == self.tv.state.get("device_id"):
+                    asyncio.create_task(self._wake_quietly(self.active))
+        elif action == "tv_cancel":
+            await self.tv.pair_cancel()
+        elif action == "tv_forget":
+            if isinstance(device_id, str) and self.tv.forget(device_id):
+                self.log.info("the jukebox won't open the app on %s any more", self.phones.name_of(device_id))
+        await self.publish_state()
+
     async def command(self, cmd: dict) -> None:
         action = cmd.get("action")
+        if isinstance(action, str) and action.startswith("tv_"):
+            if self.tv:
+                await self.tv_command(action, cmd)
+            return
         if action == "play_item":
             await self.play(cmd.get("item_path"), cmd.get("title"))
         elif action in ("pause", "stop", "play"):
@@ -490,6 +557,8 @@ class Helper:
                     await s.ws.close()
                 (self.data_dir / f"library-{device_id}.json").unlink(missing_ok=True)
                 self.catalog.forget(device_id)
+                if self.tv:
+                    self.tv.forget(device_id)
                 if self.active == device_id:
                     self.active = None
                     self.sync_state = "none"
@@ -586,7 +655,11 @@ class Helper:
                 asyncio.create_task(self._send_quietly(s, "up_next", self.up_next))
         await self.publish_state()
         await self.publish_library()
-        if want:
+        if want and want not in self.sessions and self.tv and self.tv.can_open(want):
+            # The Apple TV was chosen: open its app now, not at the first pick.
+            # It syncs its library when it connects (serve).
+            asyncio.create_task(self._wake_quietly(want))
+        elif want:
             asyncio.create_task(self.sync_library(want))
 
     async def play(self, path, title) -> None:
