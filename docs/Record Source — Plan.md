@@ -1,6 +1,47 @@
 # Record Source: Plan
 
-Status: **design**, 2026-11-30. The machine side is built and bench-tested; the Pi service and the screens are not built yet.
+Status: **design**, 2026-11-30; direction updated 2026-12-15 (below). The machine side is built and bench-tested; the Pi service and the screens are not built yet.
+
+## Direction and next steps (2026-12-15, owner)
+
+Read this first; it overrides anything below that disagrees.
+
+**The 440 becomes a Juk3box like the 435.** The keypad, knob, LEDs and the rest of the new 440 cabinet are run by the Juk3box platform. The vinyl magazine and player come in as a **source module** (`jb-source-records`).
+
+**A record is just a song.** Once a record's two sides are learned, each side is an ordinary track in the merged library (title, artist, album, genre, year, cover). Its magazine slot is used **only to fetch it**, the way an MP3's folder path is only used to open the file. The song board never follows the magazine: record A3 does not have to sit at board code A3.
+
+- Records, iPhone songs, Apple TV, Apple Music and USB songs mix freely in one library and one queue. A magazine of 80 records can hold any mix of genres and artists.
+- The owner browses by **genre, artist, album, decade, or source** (vinyl, iPhone, Apple TV, USB), and the board is built from what that pick returns, across every source. "Only vinyl" is the same thing with source = vinyl.
+- The board already works this way (`services/jb_ui/engine/js/board.js`: sorts plus a drill-down filter over the merged library, and the slot code maps to whatever song sits there). **To add:** a `source` sort/filter, a `decade` sort/filter, and record tracks in jb-library with genre and year filled in by Learn. A genre pick that fills the board and the playlist from every source at once is the target behaviour.
+- `item_path` stays `record:<slot>` (e.g. `record:A3` = slot 3, side A). Only jb-source-records reads the slot out of it.
+
+**Built and installed before any setup wizard runs.** The wizard's keypad step reflashes any Pico that isn't running our keypad program. On the 440 that would wipe the motion firmware. So jb-source-records, the 440's keypad/knob handling and the Pico protections are finished and part of the platform **before** the 440 ever runs the wizard. Safety measures to build:
+- The wizard and jb-admin recognise the 440's Pico (its USB name or id, and the motion firmware's `PING` answer) and **never** offer to install or update the keypad program on it. Covered by tests.
+- The 440 Pico's keypad side is part of the motion firmware (a USB keyboard beside the serial ports). jb-input reads it unchanged with a 440 key map; the wizard only *teaches* it.
+- Firmware for the 440 Pico is installed only by jb-source-records' own, explicit update path (copy to CIRCUITPY, verify, `PING` the version), never by the keypad installer.
+
+**Test on the hybrid Pi first, then merge, then a clean install.** Until a full install is trusted:
+1. The hybrid Pi (`hybridjukepi`, now a **Pi 5 4 GB**, the Pi 4 card moved over) is the testing ground. The service and platform changes are run and proven there by hand.
+2. Then the service merges into the Juk3box platform formally (repo, release, tests).
+3. Then the hybrid Pi's card is wiped and the released, integrated Juk3box is flashed and installed on it, and set up through the wizard.
+
+**Platform changes this needs** (found 2026-12-15):
+1. **Sources declared, not hard-coded.** jb-core (`sources.py` and its topic lists), jb-library and the screen (`sources.js`) name phone, local and helper in code (about 20 files know `drive:`). Each source should declare its `item_path` prefix and its topics in `module.json`; core and library then listen to any source (`jukebox/+/now-playing`, `+/library`, `+/play-error`). Records plug in through that, and so will later sources.
+2. **A source that can't pause.** Leaving a record means `stop` (about 11 s of gripper return, then the turntable spins down). jb-core should send `stop` rather than `pause` to sources that say they can't pause (a manifest flag, as `ONE_SONG` does today).
+3. **"A record is next."** So the turntable keeps spinning between records back to back, jb-core tells the playing source what comes next (or jb-source-records watches `jb-core/queue`; the latter needs no core change).
+4. **LED layouts the owner can change.** The 440 has the same main parts as the 435 (the level bar matrix, the footlights, the upper section) arranged differently, with pixel counts not known yet. jb-lights reads one built-in fixture file (`fixtures/juk3box-cabinet.json`) today, and the Pi 5 PIO driver's pixel counts are fixed in `config.txt`. Needed: a per-cabinet fixture file the owner can make and edit (the admin's LED wizard the lights contract already plans: chains, pins, counts, roles, layouts), and the PIO overlays written from it. Shows aim at roles, not pixels, so they carry over.
+5. **The HiFiBerry DAC+ADC Pro.** The platform expects the Raspberry Pi DAC Pro. Needed: detect the DAC+ADC Pro, a low-latency input-to-output path for the turntable (target well under 30 ms), and an input gain in the admin. The analyzer records the output (`pw-record` on the sink), so once the turntable goes into the output the light shows and Learn hear vinyl with no other change.
+
+**Next, in order:**
+1. **Keypad test** on the next boot of the hybrid Pi: is the PCF8575 there (0x27 on the bench, 0x20 on the sheet), then press each key with a live monitor to map rows, columns and CANCEL, then check INT (GP5) and the knob.
+2. The 440 Pico as a USB keyboard beside its serial ports (keypad via the expander, knob on GP2-4), and a 440 key map for jb-input (the "160" layout: A-V without I and O, 1-8).
+3. Put the Juk3box platform on the hybrid Pi for testing (by hand, not the wizard) with the Pico protected.
+4. Platform change 1 (declared sources), then the jb-source-records skeleton: owns the serial port, publishes `machine`, plays a `record:` pick end to end.
+5. Record tracks in the library (manual entries first), the `source` and `decade` sorts, mixed genre playlists across sources.
+6. Changes 2 and 3 (no pause, record next), service switch behaviour, guided calibration.
+7. Audio path on the DAC+ADC Pro, then Learn.
+8. Owner-editable LED layouts, once the 440's LED parts and pixel counts are known.
+9. Merge and release; wipe and flash the hybrid Pi; set it up through the wizard.
 
 ## The idea
 
@@ -109,14 +150,14 @@ The service makes the magazine limp first, the Set tap (or app Confirm) runs `TE
 
 ## The 440's own Pi
 
-Settled 2026-11-30: the 440 has **its own Pi** running the Juk3box platform with `jb-source-records` beside the usual sources (phone, Helper app, Apple TV / AirPlay). Today that's the Pi 4 used for the conversion (`hybridjukepi`); it will likely move to a **Pi 5 with more RAM**. The Pico connects to it by USB.
+Settled 2026-11-30: the 440 has **its own Pi** running the Juk3box platform with `jb-source-records` beside the usual sources (phone, Helper app, Apple TV / AirPlay). It is the hybrid Pi (`hybridjukepi`), a **Pi 5 4 GB** since 2026-12-15 (the Pi 4 card moved over); it's the testing ground until the clean install (see Direction). The Pico connects to it by USB.
 
 ## The audio path
 
 Settled 2026-11-30:
 
 ```
-tonearm magnetic cartridge -> preamp -> HiFiBerry DAC+ADC (ADC in)
+tonearm magnetic cartridge -> preamp -> HiFiBerry DAC+ADC Pro (ADC in)
                                               |
             iPhone / Apple TV / AirPlay -> mixed on the Pi
                                               |
@@ -149,7 +190,7 @@ Design notes:
 ## Hardware still to come (owner building, weeks off)
 
 - **Keypad and encoder** (above).
-- **Preamp, HiFiBerry DAC+ADC and amp** (audio path above).
+- **Preamp, HiFiBerry DAC+ADC Pro and amp** (audio path above).
 - **Jaw sensor** for record present (above).
 
 ## Open decisions
@@ -159,11 +200,6 @@ Design notes:
 3. **Mixing policy** when a record and a phone song overlap (the queue plays one source at a time, so this is mainly fades and announcements).
 4. **Printed title strips** from the learned library, as well as the on-screen song board (nice to have).
 
-## Build order (when the hardware is ready)
+## Build order
 
-1. Pico `EVT` lines + `jb-source-records` skeleton: owns the port, publishes `machine`, plays a `record:` pick end to end (today's `tools/play.py` as the reference).
-2. Library file + manual entries, so records show on the song board before Learn exists.
-3. Service switch behaviour (modes, Set tap/hold, load helper).
-4. Guided calibration (screen + app).
-5. Learn (needs the audio path and the ID service).
-6. Keypad and knob (Pico as a USB keyboard, as the 435's JB Keypad, + a 440 key map in jb-input), audio path and amp relay, jaw sensor as each arrives.
+Replaced 2026-12-15 by **Next, in order** under Direction at the top.
