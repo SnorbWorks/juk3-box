@@ -3,7 +3,7 @@
   "id": "jb-holiday",
   "name": "Holiday Lights",
   "description": "Christmas and winter holiday light shows for the cabinet, and snow on the screen. String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles); a Holiday idle look plays when nothing is. In the Christmas season (the day after Thanksgiving to New Year's Day) snow falls on the screen and drifts along the bottom, until a snow plow or a man with a snow blower clears it; now and then a skater goes by. Other songs keep their usual shows, and it can stay installed all year.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "roles": [
     "service"
   ],
@@ -120,7 +120,7 @@
     "pi4": {
       "suggested": false,
       "why": "The snow on the screen keeps the Pi 4's graphics busy all season, and the knob and the music have less to work with. The light shows alone are light: install it and turn off Snow on the screen.",
-      "cost": "the snow: about 5% of a core on a Pi 5 (more while the plow goes by); more on a Pi 4"
+      "cost": "the snow: about 23% of a core on a Pi 5, more on a Pi 4"
     }
   }
 }
