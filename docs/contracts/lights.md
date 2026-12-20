@@ -86,6 +86,7 @@ Format 2 (v0.3.0) adds what the choreographer plans each song with: what kind of
 | --- | --- |
 | `for` | Genre groups (`edm`, `bass`, `hiphop`, `pop`, `rock`, `metal`, `oldies`, `country`, `soul`, `jazz`, `chill`, `latin`). The show is made for their songs: it gets the genre bonus for them, and takes turns in their rotation until a song's feel is in |
 | `fits` | Format 2. What kind of song it suits: targets 0..1 on the analyzer's feel (`energy`, `valence`, `tender`, `aggressive`, `groove`, `moody`, `pace`, `voice`: `docs/contracts/audio-analysis.md`, `feel`), `eras` (decades, `50s` to `20s`) and `tags` (up to 20 listeners' tags). An axis it doesn't name is taken to be a typical song's |
+| `fits.titles`, `fits.tags_only` | Since v0.4.7. `titles`: up to 20 words or phrases found in a song's title (whole words; a phrase as written), for songs with no tags; used only with `tags_only`. `tags_only: true` makes it a show for an occasion (Holiday Lights' Christmas shows): it plays **only** for a song with one of its `tags` or `titles`, and for such a song it comes before every other show (only a pinned show beats it). Among several, the song's feel chooses. It's never in a genre group's rotation. It needs `tags` or `titles` |
 | `palettes` | 1–8 palettes of 1–8 colours. A song keeps one of them all the way through: the one whose warmth suits its feel |
 | `peak` | The colours for the song's peak, its last chorus and a drop |
 | `light` | `[floor, ceiling]`, 0..1: how dark its quietest look gets, how bright its biggest |
@@ -105,6 +106,7 @@ A format 1 file has no `fits`, `motion`, `accents` or `sections`. It keeps its t
 **How a song's show is chosen** (`services/jb_lights/show/library.py`, `choose`):
 
 1. A **pinned** show is the look for every song, whatever the song.
+1. A song with one of an **occasion show**'s tags or title words (`fits.tags_only`: a Christmas song and Holiday Lights) gets one of those shows, the best fit for its feel.
 2. Otherwise, once the analyzer has the song's feel, every enabled show made for songs is scored against it: its feel first, then its genre group, tags and decade. If the owner has limited the song's genre group to some shows, only those are scored. Shows within a whisker of the best take turns, song by song, so a song always gets the same one.
 3. Until the feel is in, the song's genre group takes turns among its shows.
 

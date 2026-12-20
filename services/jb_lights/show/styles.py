@@ -68,15 +68,18 @@ GAPS = ("blackout", "dim", "")
 
 # The bold scenes (show/bold.py), in every part: solid, saturated colour.
 BOLD = ("flames", "strobe", "fever", "infinity")
+HOLIDAY = ("bulbs", "snow", "candycane")    # show/holiday.py; also "tree" (upper panel), "hearth" (floor, bar)
 # The effect library: the scenes each role can play (parts.py draws them;
 # tests check the two agree).
 SCENES = {
     "storyteller": {"breathe", "wash", "chase", "sweep", "rise", "slab", "wobble", "marquee", "tubes", "eq",
-                    "ribbon", "arena", "starfield", "flow", "beams", *BOLD},
-    "rhythm": {"glow", "pulse", "rows", "chase", "checker", "offbeat", "arena", "starfield", "flow", "beams", *BOLD},
+                    "ribbon", "arena", "starfield", "flow", "beams", *BOLD, *HOLIDAY, "tree"},
+    "rhythm": {"glow", "pulse", "rows", "chase", "checker", "offbeat", "arena", "starfield", "flow", "beams", *BOLD,
+               *HOLIDAY, "hearth"},
     "meter": {"spectrum", "classic", "vu", "ribbon", "drumkit", "tiles", "mirror", "bounce", "trace", "ripple",
-              "counter", "comet", "fire", "rain", "sparks", "arena", "starfield", "flow", *BOLD},
-    "keys": {"sparkle", "eq", "pulse", "glow", "arena", "solid"},
+              "counter", "comet", "fire", "rain", "sparks", "arena", "starfield", "flow", *BOLD, *HOLIDAY,
+              "hearth"},
+    "keys": {"sparkle", "eq", "pulse", "glow", "arena", "solid", "bulbs", "candycane"},
 }
 
 
@@ -276,11 +279,16 @@ def _check_format2(d) -> list[str]:
         elif k == "eras":
             if not isinstance(v, list) or not set(v) <= set(ERAS):
                 p.append(f"fits.eras must list decades from: {', '.join(ERAS)}")
-        elif k == "tags":
+        elif k in ("tags", "titles"):
             if not isinstance(v, list) or len(v) > 20 or not all(isinstance(t, str) and 0 < len(t) <= 40 for t in v):
-                p.append("fits.tags must list up to 20 words")
+                p.append(f"fits.{k} must list up to 20 words")
+        elif k == "tags_only":
+            if not isinstance(v, bool):
+                p.append("fits.tags_only must be true or false")
+            elif v and not (fits.get("tags") or fits.get("titles")):
+                p.append("fits.tags_only needs fits.tags or fits.titles (the songs it's for)")
         else:
-            p.append(f"fits.{k}: unknown (it can name {', '.join(FEEL_AXES)}, eras and tags)")
+            p.append(f"fits.{k}: unknown (it can name {', '.join(FEEL_AXES)}, eras, tags, titles and tags_only)")
     motion = d.get("motion", {})
     if not isinstance(motion, dict):
         p.append("motion must be an object")

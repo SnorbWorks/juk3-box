@@ -252,6 +252,10 @@ can bring their own.
 | Strobe | fast electronic music; EDM, bass | pure primaries and secondaries | a new solid colour each step, black between; the bar on the off-step; halves take turns in big parts; at most 3 flashes a second per area | gaps black out, slams; no white |
 | Saturday Night Fever | groovy, happy 70s and 80s dance; disco, funk | six vivid beam colours | a rig at the top throwing sweeping beams with a haze; pools where they land on the floor; gobo dots on the bar | slams; no white |
 | Infinity | 50s to 70s, dance floors, mid-century | floor purples and blues, AMI amber | an infinity mirror: rings of solid colour falling in; the floor and bar as infinity tiles | slams; no white |
+| String Lights (Holiday Lights module) | holiday songs (Christmas tags or title words only), upbeat | C9 bulbs: red, green, blue, amber, orange | every part a string of bulbs: twinkling when calm, every third off and chasing in the verse, all on with the colours stepping down the string in the chorus | slams; crashes shimmer; no white flashes |
+| Snowfall (Holiday Lights) | holiday songs, gentle and mid-tempo | white snow on a deep winter blue | snow falling down the panel, faster with the music; a glinting drift on the floor; snow piled up as the spectrum on the bar | swells, shimmers; never flashes |
+| Candy Cane (Holiday Lights) | holiday songs, lively and rocking | red and white; green in the chorus | slanted stripes rolling across the whole cabinet as one barber pole | crash splashes, slams, gaps black out |
+| Fireplace & Tree (Holiday Lights) | holiday songs, slow and cozy | tree green, ornament red, gold and blue, a gold star; the fire its own deep red to amber | a tree with twinkling ornaments and a star in the top bulbs; a gold garland spiralling up it in the chorus; embers on the floor, low flames and sparks on the bar | the star flares on crashes and big moments; swells; never flashes |
 
 ### The bold shows
 

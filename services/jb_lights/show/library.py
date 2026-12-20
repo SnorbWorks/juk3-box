@@ -133,7 +133,7 @@ class Library:
         else:
             ids = sorted((sid for sid, st in self.shows.items() if group in st.groups),
                          key=lambda sid: (sid != group, self.shows[sid].source != "builtin", sid))
-        ids = [i for i in ids if i in self.shows and i not in off]
+        ids = [i for i in ids if i in self.shows and i not in off and not self.shows[i].fits.get("tags_only")]
         return ids or ([group] if group in styles.STYLES else [styles.LIVELY])
 
     def idle_show(self):
@@ -144,7 +144,20 @@ class Library:
             return self.shows[sid]
         return None
 
-    def choose(self, feel, genre, tags, arousal, seed=0) -> tuple:
+    def occasion(self, tags, title) -> tuple[list, str | None]:
+        """The enabled shows only for songs like this one (fits.tags_only,
+        e.g. Holiday Lights' for Christmas songs), and the word that matched."""
+        ids, word = [], None
+        for sid, st in sorted(self.shows.items()):
+            if sid in self.settings["disabled"]:
+                continue
+            w = plan.occasion(st, tags, title)
+            if w:
+                ids.append(sid)
+                word = word or w
+        return ids, word
+
+    def choose(self, feel, genre, tags, arousal, seed=0, title=None) -> tuple:
         """(the show for a song, why: the words it was chosen by)."""
         self.refresh()
         s = self.settings
@@ -153,6 +166,10 @@ class Library:
         if pin in self.shows and pin not in s["disabled"]:
             return self.shows[pin], plan.why(feel, None, pinned=True)
         named = styles.genre_group(genre, tags)     # only a genre the song has counts toward the fit
+        special, word = self.occasion(tags, title)
+        if special:                                 # a Christmas song gets a Christmas show, whatever else
+            sid = plan.best(self.shows, special, feel, named, tags, seed) if feel else special[seed % len(special)]
+            return self.shows[sid], plan.why(feel, None) + [word]
         if not feel:
             return self.pick(genre, tags, arousal, seed), plan.why(None, named)
         if group in s["rotations"]:
@@ -160,13 +177,17 @@ class Library:
         else:
             # every show made for songs (one naming no genre and no feel is an idle show, like Weather's)
             ids = [sid for sid, st in self.shows.items()
-                   if sid not in s["disabled"] and (st.groups or st.fits)] or [styles.LIVELY]
+                   if sid not in s["disabled"] and (st.groups or st.fits) and not st.fits.get("tags_only")]
+            ids = ids or [styles.LIVELY]
         return self.shows[plan.best(self.shows, ids, feel, named, tags, seed)], plan.why(feel, named)
 
-    def pick(self, genre, tags, arousal, seed=0) -> styles.Style:
+    def pick(self, genre, tags, arousal, seed=0, title=None) -> styles.Style:
         self.refresh()
         pin = self.settings["pin"]
         if pin in self.shows and pin not in self.settings["disabled"]:
             return self.shows[pin]
+        special, _ = self.occasion(tags, title)
+        if special:
+            return self.shows[special[seed % len(special)]]
         turns = self.rotation(styles.group_of(genre, tags, arousal))
         return self.shows[turns[seed % len(turns)]]

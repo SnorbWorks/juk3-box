@@ -29,6 +29,7 @@ when the music does.
 Pure: Plan(show, feel, tempo, seed) -> Plan.look(section) -> Look.
 """
 
+import re
 from dataclasses import dataclass, field
 
 from services.jb_lights.show import styles
@@ -96,6 +97,25 @@ def fit(show, feel: dict, group: str | None, tags=()) -> float:
     if f.get("tags") and {str(t).lower() for t in tags or ()} & {t.lower() for t in f["tags"]}:
         score += FIT_TAG
     return score
+
+
+def occasion(show, tags=(), title=None) -> str | None:
+    """A show only for some songs (fits.tags_only: Christmas songs, say):
+    the tag, or the word in the title, that makes this song one of them;
+    None if it isn't (or the show is for any song)."""
+    f = show.fits
+    if not f.get("tags_only"):
+        return None
+    mine = {str(t).lower() for t in tags or ()}
+    for t in f.get("tags", ()):
+        if t.lower() in mine:
+            return t.lower()
+    words = set(re.findall(r"[a-z']+", str(title or "").lower()))
+    for w in f.get("titles", ()):
+        w = w.lower()
+        if (" " in w and w in str(title or "").lower()) or w in words:
+            return w
+    return None
 
 
 def best(shows: dict, ids, feel, group, tags, seed) -> str:

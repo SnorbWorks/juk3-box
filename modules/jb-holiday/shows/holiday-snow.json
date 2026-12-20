@@ -1,0 +1,135 @@
+{
+  "format": 2,
+  "id": "holiday-snow",
+  "name": "Snowfall",
+  "description": "Snow drifting down the upper panel over a deep winter night, falling faster with the music and glittering on the beat; a glowing snow drift along the footlights; snow piled up on the level bar with the music. For gentle and mid-tempo holiday songs.",
+  "version": "1.0.0",
+  "author": "Juk3box",
+  "for": [],
+  "fits": {
+    "energy": 0.4,
+    "valence": 0.55,
+    "tender": 0.3,
+    "pace": 0.35,
+    "tags": [
+      "christmas",
+      "xmas",
+      "holiday",
+      "holidays",
+      "christmas music",
+      "christmas songs",
+      "christmas song",
+      "christmas pop",
+      "christmas soul",
+      "christmas rock",
+      "christmas jazz",
+      "christmas carol",
+      "carols",
+      "christmas classics",
+      "hanukkah",
+      "navidad",
+      "noel",
+      "winter holiday"
+    ],
+    "titles": [
+      "christmas",
+      "xmas",
+      "santa",
+      "jingle",
+      "rudolph",
+      "mistletoe",
+      "sleigh",
+      "reindeer",
+      "snowman",
+      "frosty",
+      "navidad",
+      "noel",
+      "holly",
+      "silent night",
+      "winter wonderland",
+      "let it snow",
+      "nutcracker",
+      "hanukkah",
+      "chestnuts",
+      "yuletide"
+    ],
+    "tags_only": true
+  },
+  "palettes": [
+    [
+      "#FFFFFF",
+      "#061048"
+    ],
+    [
+      "#E6F2FF",
+      "#001A60"
+    ],
+    [
+      "#FFFFFF",
+      "#180A50"
+    ]
+  ],
+  "peak": [
+    "#FFFFFF",
+    "#0A2A90"
+  ],
+  "light": [
+    0.35,
+    1.0
+  ],
+  "strobe": 0,
+  "drive": "kick",
+  "release": 0.5,
+  "beat_locked": true,
+  "motion": {
+    "pace": "auto",
+    "smooth": 0.7
+  },
+  "accents": {
+    "crash": "shimmer",
+    "drop": "swell",
+    "gap": "dim"
+  },
+  "roles": {
+    "storyteller": {
+      "calm": [
+        "snow"
+      ],
+      "main": [
+        "snow"
+      ],
+      "peak": [
+        "snow"
+      ]
+    },
+    "rhythm": {
+      "calm": [
+        "snow"
+      ],
+      "main": [
+        "snow"
+      ],
+      "peak": [
+        "snow"
+      ]
+    },
+    "meter": {
+      "calm": [
+        "snow"
+      ],
+      "main": [
+        "snow"
+      ],
+      "peak": [
+        "snow"
+      ]
+    },
+    "keys": "sparkle"
+  },
+  "inputs": {
+    "palette": 0.0,
+    "cues": {
+      "snow": "sparkle"
+    }
+  }
+}

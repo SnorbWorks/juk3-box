@@ -50,7 +50,7 @@ import math
 import random
 
 from services.jb_lights import accent, buttons, matrix
-from services.jb_lights.show import arena, bold, moves
+from services.jb_lights.show import arena, bold, holiday, moves
 from services.jb_lights.themes import volume_bar_theme2 as bar_ribbon, volume_bar_theme3 as bar_spectrum
 from services.jb_lights.themes.accent_diner import CIRCLE, Diner
 from services.jb_lights.themes.accent_eq import EQ
@@ -170,6 +170,7 @@ class Upper(Scenes):
         self.norm = moves.normalised(self.pos)
         self.stars = moves.Starfield(self.xy_in, seed=11)
         self.bold = bold.UpperBold(self.xy_in)
+        self.holiday = holiday.UpperHoliday(self.xy_in)
 
     def _record(self, out, cues, colour):
         """The circle as a spinning record: one highlight going round once a bar (of steps)."""
@@ -332,6 +333,19 @@ class Upper(Scenes):
     def infinity(self, cues, snap, t, dt):
         return self.bold.infinity(cues, snap, t, dt)
 
+    # The holiday shows (show/holiday.py).
+    def bulbs(self, cues, snap, t, dt):
+        return self.holiday.bulbs(cues, snap, t, dt)
+
+    def snow(self, cues, snap, t, dt):
+        return self.holiday.snowfall(cues, snap, t, dt)
+
+    def candycane(self, cues, snap, t, dt):
+        return self.holiday.candycane(cues, snap, t, dt)
+
+    def tree(self, cues, snap, t, dt):
+        return self.holiday.tree_look(cues, snap, t, dt)
+
 
 class Foot(Scenes):
     ROWS, COLS = accent.FOOT_ROWS, accent.FOOT_COLS
@@ -350,6 +364,7 @@ class Foot(Scenes):
         self.bold = bold.GridBold([(self.at[r][c], c, r, *self.xy_in[self.at[r][c]])
                                    for r in range(self.ROWS) for c in range(self.COLS)],
                                   self.COLS, self.ROWS, tile_cols=8)
+        self.holiday = holiday.GridHoliday(self.bold.cells, self.COLS, self.ROWS, seed=31)
 
     def _grid(self, fn):
         out = [BLACK] * self.size
@@ -438,6 +453,18 @@ class Foot(Scenes):
     def infinity(self, cues, snap, t, dt):
         return self.bold.infinity(cues, snap, t, dt)
 
+    def bulbs(self, cues, snap, t, dt):
+        return self.holiday.bulbs(cues, snap, t, dt)
+
+    def snow(self, cues, snap, t, dt):
+        return self.holiday.drift(cues, snap, t, dt)
+
+    def candycane(self, cues, snap, t, dt):
+        return self.holiday.candycane(cues, snap, t, dt)
+
+    def hearth(self, cues, snap, t, dt):
+        return self.holiday.embers(cues, snap, t, dt)
+
 
 class Bar(Scenes):
     def __init__(self):
@@ -462,6 +489,7 @@ class Bar(Scenes):
         self.bold = bold.GridBold([(matrix.index(c, r), c, matrix.ROWS - 1 - r, *self.xy_in[matrix.index(c, r)])
                                    for r in range(matrix.ROWS) for c in range(matrix.COLS)],
                                   matrix.COLS, matrix.ROWS, tile_cols=9)
+        self.holiday = holiday.GridHoliday(self.bold.cells, matrix.COLS, matrix.ROWS, seed=32)
 
     def spectrum(self, cues, snap, t, dt):
         """The classic analyzer, in the song's palette: bass on the left,
@@ -723,6 +751,18 @@ class Bar(Scenes):
     def infinity(self, cues, snap, t, dt):
         return self.bold.infinity(cues, snap, t, dt)
 
+    def bulbs(self, cues, snap, t, dt):
+        return self.holiday.bulbs(cues, snap, t, dt)
+
+    def snow(self, cues, snap, t, dt):
+        return self.holiday.piles(cues, snap, t, dt)
+
+    def candycane(self, cues, snap, t, dt):
+        return self.holiday.candycane(cues, snap, t, dt)
+
+    def hearth(self, cues, snap, t, dt):
+        return self.holiday.hearth_bar(cues, snap, t, dt)
+
 
 class Keys:
     """The keypad's part: RGBW per pixel. Not a Scenes: one look per style."""
@@ -732,6 +772,7 @@ class Keys:
         self.spark = {}
         self.arena_state = {}
         self.cues = None
+        self.t = 0.0                                # for the holiday bulbs' twinkle
 
     def frame(self, cues, snap, dt):
         cues = self.cues = cues or self.cues
@@ -760,6 +801,11 @@ class Keys:
                 out[i] = scale(along(cues.palette, x), v)
         elif name == "solid":
             out = bold.keys_solid(cues, ROW_X, dt)
+        elif name == "bulbs":
+            self.t += dt
+            out = holiday.keys_bulbs(cues, ROW_X, self.t)
+        elif name == "candycane":
+            out = holiday.keys_candycane(cues, ROW_X)
         elif name == "pulse":
             v = 0.15 + 0.85 * cues.pulse["drive"]
             for i, x in ROW_X.items():

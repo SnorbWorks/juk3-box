@@ -1,0 +1,89 @@
+{
+  "format": 2,
+  "id": "holiday",
+  "name": "Holiday",
+  "version": "1.0.0",
+  "author": "Juk3box",
+  "description": "For no music: the Christmas tree with its star, snow falling around it and a fire glowing on the floor; now and then the cabinet turns to twinkling string lights or falling snow.",
+  "for": [],
+  "palettes": [
+    [
+      "#00A020",
+      "#FF0010",
+      "#FFB000",
+      "#1A40FF",
+      "#FFC040"
+    ]
+  ],
+  "peak": [
+    "#00A020",
+    "#FF0010",
+    "#FFB000",
+    "#1A40FF",
+    "#FFC040"
+  ],
+  "light": [
+    0.35,
+    0.7
+  ],
+  "strobe": 0,
+  "drive": "level",
+  "release": 1.0,
+  "beat_locked": false,
+  "motion": {
+    "pace": "half",
+    "smooth": 1.0
+  },
+  "accents": {
+    "crash": "none",
+    "drop": "swell",
+    "gap": ""
+  },
+  "roles": {
+    "storyteller": {
+      "calm": [
+        "tree",
+        "bulbs"
+      ],
+      "main": [
+        "tree",
+        "bulbs"
+      ],
+      "peak": [
+        "tree"
+      ]
+    },
+    "rhythm": {
+      "calm": [
+        "hearth",
+        "bulbs"
+      ],
+      "main": [
+        "hearth"
+      ],
+      "peak": [
+        "hearth"
+      ]
+    },
+    "meter": {
+      "calm": [
+        "hearth",
+        "bulbs"
+      ],
+      "main": [
+        "hearth"
+      ],
+      "peak": [
+        "hearth"
+      ]
+    },
+    "keys": "bulbs"
+  },
+  "inputs": {
+    "palette": 0.0,
+    "cues": {
+      "snow": "sparkle",
+      "lightning": "flicker"
+    }
+  }
+}

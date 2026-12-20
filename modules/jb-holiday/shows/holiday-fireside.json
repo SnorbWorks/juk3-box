@@ -1,0 +1,140 @@
+{
+  "format": 2,
+  "id": "holiday-fireside",
+  "name": "Fireplace & Tree",
+  "description": "A Christmas tree on the upper panel, hung with twinkling ornaments, the star on top flaring on the big moments and a gold garland spiralling up it in the chorus; a fireplace glowing along the footlights and low flames with sparks on the level bar. For slow, cozy holiday songs.",
+  "version": "1.0.0",
+  "author": "Juk3box",
+  "for": [],
+  "fits": {
+    "energy": 0.25,
+    "valence": 0.6,
+    "tender": 0.6,
+    "pace": 0.2,
+    "tags": [
+      "christmas",
+      "xmas",
+      "holiday",
+      "holidays",
+      "christmas music",
+      "christmas songs",
+      "christmas song",
+      "christmas pop",
+      "christmas soul",
+      "christmas rock",
+      "christmas jazz",
+      "christmas carol",
+      "carols",
+      "christmas classics",
+      "hanukkah",
+      "navidad",
+      "noel",
+      "winter holiday"
+    ],
+    "titles": [
+      "christmas",
+      "xmas",
+      "santa",
+      "jingle",
+      "rudolph",
+      "mistletoe",
+      "sleigh",
+      "reindeer",
+      "snowman",
+      "frosty",
+      "navidad",
+      "noel",
+      "holly",
+      "silent night",
+      "winter wonderland",
+      "let it snow",
+      "nutcracker",
+      "hanukkah",
+      "chestnuts",
+      "yuletide"
+    ],
+    "tags_only": true
+  },
+  "palettes": [
+    [
+      "#00A020",
+      "#FF0010",
+      "#FFB000",
+      "#1A40FF",
+      "#FFC040"
+    ],
+    [
+      "#008A30",
+      "#E00020",
+      "#FFFFFF",
+      "#FFB000",
+      "#FFD060"
+    ]
+  ],
+  "peak": [
+    "#00B828",
+    "#FF0010",
+    "#FFB000",
+    "#2050FF",
+    "#FFE080"
+  ],
+  "light": [
+    0.4,
+    0.95
+  ],
+  "strobe": 0,
+  "drive": "level",
+  "release": 0.8,
+  "beat_locked": true,
+  "motion": {
+    "pace": "auto",
+    "smooth": 0.9
+  },
+  "accents": {
+    "crash": "shimmer",
+    "drop": "swell",
+    "gap": "dim"
+  },
+  "roles": {
+    "storyteller": {
+      "calm": [
+        "tree"
+      ],
+      "main": [
+        "tree"
+      ],
+      "peak": [
+        "tree"
+      ]
+    },
+    "rhythm": {
+      "calm": [
+        "hearth"
+      ],
+      "main": [
+        "hearth"
+      ],
+      "peak": [
+        "hearth"
+      ]
+    },
+    "meter": {
+      "calm": [
+        "hearth"
+      ],
+      "main": [
+        "hearth"
+      ],
+      "peak": [
+        "hearth"
+      ]
+    },
+    "keys": "bulbs"
+  },
+  "inputs": {
+    "palette": 0.0,
+    "cues": {
+      "snow": "sparkle"
+    }
+  }
+}

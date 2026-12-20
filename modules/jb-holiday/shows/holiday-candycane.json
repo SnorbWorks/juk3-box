@@ -1,0 +1,136 @@
+{
+  "format": 2,
+  "id": "holiday-candycane",
+  "name": "Candy Cane",
+  "description": "Red and white candy-cane stripes rolling across the whole cabinet like one big barber pole, in time with the music; green joins in for the chorus. For lively, rocking holiday songs.",
+  "version": "1.0.0",
+  "author": "Juk3box",
+  "for": [],
+  "fits": {
+    "energy": 0.8,
+    "valence": 0.85,
+    "pace": 0.75,
+    "groove": 0.55,
+    "tags": [
+      "christmas",
+      "xmas",
+      "holiday",
+      "holidays",
+      "christmas music",
+      "christmas songs",
+      "christmas song",
+      "christmas pop",
+      "christmas soul",
+      "christmas rock",
+      "christmas jazz",
+      "christmas carol",
+      "carols",
+      "christmas classics",
+      "hanukkah",
+      "navidad",
+      "noel",
+      "winter holiday"
+    ],
+    "titles": [
+      "christmas",
+      "xmas",
+      "santa",
+      "jingle",
+      "rudolph",
+      "mistletoe",
+      "sleigh",
+      "reindeer",
+      "snowman",
+      "frosty",
+      "navidad",
+      "noel",
+      "holly",
+      "silent night",
+      "winter wonderland",
+      "let it snow",
+      "nutcracker",
+      "hanukkah",
+      "chestnuts",
+      "yuletide"
+    ],
+    "tags_only": true
+  },
+  "palettes": [
+    [
+      "#FF0000",
+      "#FFFFFF"
+    ],
+    [
+      "#FF0000",
+      "#FFFFFF",
+      "#00B030",
+      "#FFFFFF"
+    ]
+  ],
+  "peak": [
+    "#FF0000",
+    "#FFFFFF",
+    "#00C040",
+    "#FFFFFF"
+  ],
+  "light": [
+    0.5,
+    1.0
+  ],
+  "strobe": 1,
+  "drive": "kick",
+  "release": 0.15,
+  "beat_locked": true,
+  "motion": {
+    "pace": "auto",
+    "smooth": 0.2
+  },
+  "accents": {
+    "crash": "splash",
+    "drop": "slam",
+    "gap": "blackout"
+  },
+  "roles": {
+    "storyteller": {
+      "calm": [
+        "candycane"
+      ],
+      "main": [
+        "candycane"
+      ],
+      "peak": [
+        "candycane"
+      ]
+    },
+    "rhythm": {
+      "calm": [
+        "candycane"
+      ],
+      "main": [
+        "candycane"
+      ],
+      "peak": [
+        "candycane",
+        "pulse"
+      ]
+    },
+    "meter": {
+      "calm": [
+        "candycane"
+      ],
+      "main": [
+        "candycane"
+      ],
+      "peak": [
+        "candycane"
+      ]
+    },
+    "keys": "candycane"
+  },
+  "inputs": {
+    "palette": 0.0,
+    "cues": {
+      "snow": "sparkle"
+    }
+  }
+}

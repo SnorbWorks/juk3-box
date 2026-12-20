@@ -1,0 +1,29 @@
+{
+  "contract": 1,
+  "id": "jb-holiday",
+  "name": "Holiday Lights",
+  "description": "Christmas and winter holiday light shows for the cabinet: String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles), and a Holiday idle look for when nothing is playing. Other songs keep their usual shows. Install it for the season; remove it in January.",
+  "version": "1.0.0",
+  "roles": [
+    "service"
+  ],
+  "run": "main.py",
+  "publishes": [
+    "jukebox/jb-holiday/heartbeat"
+  ],
+  "subscribes": [],
+  "permissions": {
+    "network": "none"
+  },
+  "resources": {
+    "cpu": 2,
+    "memory_mb": 48
+  },
+  "shows": [
+    "shows/holiday-lights.json",
+    "shows/holiday-snow.json",
+    "shows/holiday-candycane.json",
+    "shows/holiday-fireside.json",
+    "shows/holiday.json"
+  ]
+}

@@ -177,9 +177,9 @@ class Director:
         feel = raw.feel if isinstance(raw.feel, dict) else None
         choose = getattr(self.library, "choose", None)
         if choose is not None:
-            show, why = choose(feel, raw.genre, raw.tags, raw.arousal, self.seed)
+            show, why = choose(feel, raw.genre, raw.tags, raw.arousal, self.seed, title=raw.title)
         else:
-            show, why = self.library.pick(raw.genre, raw.tags, raw.arousal, self.seed), []
+            show, why = self.library.pick(raw.genre, raw.tags, raw.arousal, self.seed, title=raw.title), []
         self.plan = planner.Plan(show, feel or {}, raw.tempo, self.seed, why)
         self.style = show
         self.planned = (feel, raw.tempo, raw.genre, tuple(raw.tags or ()))

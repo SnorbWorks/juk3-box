@@ -1,0 +1,146 @@
+{
+  "format": 2,
+  "id": "holiday-lights",
+  "name": "String Lights",
+  "description": "Old-fashioned C9 Christmas bulbs on every part of the cabinet: twinkling in the quiet parts, the classic chase in the verses, every bulb on and the colours stepping down the string in the chorus. For upbeat holiday songs.",
+  "version": "1.0.0",
+  "author": "Juk3box",
+  "for": [],
+  "fits": {
+    "energy": 0.65,
+    "valence": 0.8,
+    "groove": 0.5,
+    "pace": 0.6,
+    "tags": [
+      "christmas",
+      "xmas",
+      "holiday",
+      "holidays",
+      "christmas music",
+      "christmas songs",
+      "christmas song",
+      "christmas pop",
+      "christmas soul",
+      "christmas rock",
+      "christmas jazz",
+      "christmas carol",
+      "carols",
+      "christmas classics",
+      "hanukkah",
+      "navidad",
+      "noel",
+      "winter holiday"
+    ],
+    "titles": [
+      "christmas",
+      "xmas",
+      "santa",
+      "jingle",
+      "rudolph",
+      "mistletoe",
+      "sleigh",
+      "reindeer",
+      "snowman",
+      "frosty",
+      "navidad",
+      "noel",
+      "holly",
+      "silent night",
+      "winter wonderland",
+      "let it snow",
+      "nutcracker",
+      "hanukkah",
+      "chestnuts",
+      "yuletide"
+    ],
+    "tags_only": true
+  },
+  "palettes": [
+    [
+      "#FF0A0A",
+      "#00C030",
+      "#1A40FF",
+      "#FFA000",
+      "#FF4000"
+    ],
+    [
+      "#FF0000",
+      "#00B030",
+      "#FFB000",
+      "#2050FF",
+      "#E000A0"
+    ],
+    [
+      "#FF1010",
+      "#FFB000",
+      "#00C040",
+      "#FFB000"
+    ]
+  ],
+  "peak": [
+    "#FF0000",
+    "#00D040",
+    "#FFC000",
+    "#2060FF",
+    "#FFFFFF"
+  ],
+  "light": [
+    0.45,
+    1.0
+  ],
+  "strobe": 0,
+  "drive": "kick",
+  "release": 0.2,
+  "beat_locked": true,
+  "motion": {
+    "pace": "auto",
+    "smooth": 0.3
+  },
+  "accents": {
+    "crash": "shimmer",
+    "drop": "slam",
+    "gap": "dim"
+  },
+  "roles": {
+    "storyteller": {
+      "calm": [
+        "bulbs"
+      ],
+      "main": [
+        "bulbs"
+      ],
+      "peak": [
+        "bulbs"
+      ]
+    },
+    "rhythm": {
+      "calm": [
+        "bulbs"
+      ],
+      "main": [
+        "bulbs"
+      ],
+      "peak": [
+        "bulbs"
+      ]
+    },
+    "meter": {
+      "calm": [
+        "bulbs"
+      ],
+      "main": [
+        "bulbs"
+      ],
+      "peak": [
+        "bulbs"
+      ]
+    },
+    "keys": "bulbs"
+  },
+  "inputs": {
+    "palette": 0.0,
+    "cues": {
+      "snow": "sparkle"
+    }
+  }
+}
