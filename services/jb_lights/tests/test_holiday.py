@@ -140,3 +140,33 @@ def test_candy_canes_line_up_across_the_cabinet_and_roll():
     pal = ((255, 0, 0), (255, 255, 255))
     assert holiday.stripe(3.0, 20.0, 0.0, pal) == holiday.stripe(3.0 + holiday.SLANT * 0 + 2 * holiday.STRIPE_IN, 20.0, 0.0, pal)
     assert holiday.stripe(3.0, 20.0, 0.0, pal) != holiday.stripe(3.0, 20.0, 1.0, pal)
+
+
+def test_the_christmas_season_runs_from_after_thanksgiving_to_new_year():
+    import datetime as dt
+    xmas = {"from": "thanksgiving", "to": "01-01"}
+    assert styles.season_day("thanksgiving", 2026) == dt.date(2026, 11, 27)     # Thanksgiving Thu Nov 26
+    assert styles.season_day("thanksgiving", 2025) == dt.date(2025, 11, 28)
+    assert not styles.in_season(xmas, dt.date(2026, 11, 26))                    # Thanksgiving itself
+    for day in (dt.date(2026, 11, 27), dt.date(2026, 12, 20), dt.date(2026, 12, 31), dt.date(2027, 1, 1)):
+        assert styles.in_season(xmas, day), day
+    for day in (dt.date(2027, 1, 2), dt.date(2026, 7, 4), dt.date(2026, 10, 31)):
+        assert not styles.in_season(xmas, day), day
+    assert styles.in_season(None, dt.date(2026, 7, 4))                         # no season: always
+    assert styles.in_season({"from": "06-01", "to": "08-31"}, dt.date(2026, 7, 4))
+
+
+def test_the_holiday_idle_look_is_only_for_the_season(tmp_path):
+    import datetime as dt
+    lib = library(tmp_path, idle="holiday")
+    assert lib.idle_show(dt.date(2026, 12, 20)).name == "holiday"
+    assert lib.idle_show(dt.date(2026, 7, 4)) is None                          # the city, the waves
+    assert library(tmp_path, idle="chill").idle_show(dt.date(2026, 7, 4)).name == "chill"
+
+
+def test_a_bad_season_says_so():
+    d = json.loads((MODULES / "jb-holiday" / "shows" / "holiday.json").read_text())
+    assert styles.check(d, "jb-holiday") == []
+    for bad in ({"from": "13-01", "to": "01-01"}, {"from": "easter", "to": "01-01"}, {"from": "12-01"}, "winter"):
+        d["season"] = bad
+        assert "season must be" in " ".join(styles.check(d, "jb-holiday")), bad

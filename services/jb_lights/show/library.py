@@ -18,6 +18,7 @@ always gets the same show. Disabled shows are never picked. Changes on disk
 are picked up within REFRESH_S, without a restart.
 """
 
+import datetime
 import json
 import time
 from pathlib import Path
@@ -136,12 +137,16 @@ class Library:
         ids = [i for i in ids if i in self.shows and i not in off and not self.shows[i].fits.get("tags_only")]
         return ids or ([group] if group in styles.STYLES else [styles.LIVELY])
 
-    def idle_show(self):
+    def idle_show(self, today: datetime.date | None = None):
         """The show the owner chose for no music (settings "idle"), or None
-        for the city and the waves."""
+        for the city and the waves. A show with a season (Holiday Lights'
+        Christmas look: the day after Thanksgiving to New Year's Day) is the
+        idle look only in it; the rest of the year it's the city again."""
         sid = self.settings["idle"]
         if sid != "city" and sid in self.shows and sid not in self.settings["disabled"]:
-            return self.shows[sid]
+            st = self.shows[sid]
+            if styles.in_season(st.raw.get("season"), today or datetime.date.today()):
+                return st
         return None
 
     def occasion(self, tags, title) -> tuple[list, str | None]:

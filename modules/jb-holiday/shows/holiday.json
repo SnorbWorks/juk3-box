@@ -4,7 +4,11 @@
   "name": "Holiday",
   "version": "1.0.0",
   "author": "Juk3box",
-  "description": "For no music: the Christmas tree with its star, snow falling around it and a fire glowing on the floor; now and then the cabinet turns to twinkling string lights or falling snow.",
+  "description": "For no music, in the Christmas season (the day after Thanksgiving to New Year's Day): the Christmas tree with its star, a fire glowing on the floor; now and then the cabinet turns to twinkling string lights. The rest of the year the cabinet's usual idle look comes back.",
+  "season": {
+    "from": "thanksgiving",
+    "to": "01-01"
+  },
   "for": [],
   "palettes": [
     [

@@ -42,6 +42,7 @@ A format 1 file still loads: it fits by its genre groups alone, moves at
 its pace, and its tiers stand in for the characters.
 """
 
+import datetime
 import hashlib
 import json
 import re
@@ -253,6 +254,7 @@ def check(d, source="uploaded") -> list[str]:
             p.append(f"unknown roles: {', '.join(sorted(extra))}")
     if d.get("format") == 2:
         p += _check_format2(d)
+    p += _check_season(d.get("season"))
     inputs = d.get("inputs", {})
     if not isinstance(inputs, dict):
         p.append("inputs must be an object")
@@ -265,6 +267,46 @@ def check(d, source="uploaded") -> list[str]:
         if not isinstance(cues, dict) or not all(isinstance(k, str) and v in layers.CUE_EFFECTS for k, v in cues.items()):
             p.append(f"inputs.cues maps cue names to effects: {', '.join(sorted(layers.CUE_EFFECTS))}")
     return p
+
+
+# Seasons (an idle look for part of the year) ----------------------------------------
+
+SEASON_DAY_RE = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$")
+SEASON_NAMED = {"thanksgiving": "the day after US Thanksgiving (the fourth Thursday of November)"}
+
+
+def season_day(spec: str, year: int) -> datetime.date:
+    """A season's "MM-DD", or a named day, in a year."""
+    if spec == "thanksgiving":
+        nov1 = datetime.date(year, 11, 1)
+        first_thu = nov1 + datetime.timedelta(days=(3 - nov1.weekday()) % 7)
+        return first_thu + datetime.timedelta(days=22)            # the Friday after the fourth Thursday
+    m, d = int(spec[:2]), int(spec[3:])
+    return datetime.date(year, m, min(d, 28) if m == 2 and d == 29 else d)
+
+
+def in_season(season, today: datetime.date) -> bool:
+    """Is today in the show's season ({"from", "to"}, both days included,
+    across New Year if "to" comes first)? No season: always."""
+    if not season:
+        return True
+    for year in (today.year - 1, today.year):
+        start = season_day(season["from"], year)
+        end = season_day(season["to"], year)
+        if end < start:
+            end = season_day(season["to"], year + 1)
+        if start <= today <= end:
+            return True
+    return False
+
+
+def _check_season(season) -> list[str]:
+    if season is None:
+        return []
+    ok = lambda v: isinstance(v, str) and (v in SEASON_NAMED or SEASON_DAY_RE.match(v))
+    if not isinstance(season, dict) or set(season) != {"from", "to"} or not ok(season["from"]) or not ok(season["to"]):
+        return ['season must be {"from": …, "to": …}, each "MM-DD" or ' + ", ".join(map(repr, SEASON_NAMED))]
+    return []
 
 
 def _check_format2(d) -> list[str]:

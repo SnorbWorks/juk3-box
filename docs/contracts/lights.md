@@ -112,6 +112,8 @@ A format 1 file has no `fits`, `motion`, `accents` or `sections`. It keeps its t
 
 A show with neither `for` nor `fits` is an idle show (like Weather's): it plays when there's no music, never to a song.
 
+An idle show can have a **season** (v0.4.8): `"season": {"from": "thanksgiving", "to": "01-01"}`, each end `"MM-DD"` or `"thanksgiving"` (the day after US Thanksgiving, the fourth Thursday of November), both days included, across New Year when `to` comes first. Chosen as the idle look, it plays only in its season (the cabinet's date); the rest of the year the city and the waves come back, and the owner's choice is kept for next season. Holiday Lights' `holiday` look uses it.
+
 Shows come from three places:
 
 | Source | Location |
