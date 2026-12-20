@@ -53,6 +53,7 @@ All of [modules.md](modules.md)'s fields, plus:
 | `resources` | installed | `cpu`: percent of one core (default 25, at most 100). `memory_mb` (default 128, at most 512). Enforced; shown on the module's card |
 | `owner_settings` | both | Settings the owner changes in the admin (the module's card, Settings). Types: `text`, `number` (`min`, `max`), `enum` (`options`), `toggle`, `secret` (stored privately, never shown back in full), `location` (the owner types a ZIP code or a town and picks the exact match; the module gets `{name, admin1, country, latitude, longitude, timezone, label}`) |
 | `blocks` | both | Blocks the module adds to the page builder (see Blocks) |
+| `screen` | both | Screen effects the module may turn on: `{"effects": ["snow"]}` (see Screen effects) |
 
 `publishes` and `subscribes` are **enforced** for installed modules (see Bus access); for built-in ones they remain documentation.
 
@@ -68,6 +69,18 @@ A module's block is **declarative**: markup and style files plus data off the bu
 - **In the navigation bar.** `"nav": true` says the block can go in the navigation bar. **The rule:** every block that can go there is listed in the admin's Menus > Navigation, and that is the only place it's put there. The owner shows or hides it and orders it among what else is below the buttons (the Now Playing card, Up Next, other modules). Modules always come after every navigation button (Home, Volume...), never above or between them; Menus orders the buttons and the modules in two separate lists. Because Menus is where they're managed, the page builder won't place them in the navigation bar (the container holding the `nav` block). Saved in the `nav` setting as `"block:<id>"` ([configuration.md](configuration.md)). A block without `nav` can't be added there. Make such a block work in a narrow column (a `compact` shape).
 - Until data arrives the block shows nothing (`data-empty` on its element).
 - **Not yet:** cabinet screens from modules; knob stops in display blocks (playlist blocks have theirs).
+
+## Screen effects
+
+An effect drawn over the whole screen: over the page, under popups, never in the way of a touch. Like blocks, it's the engine's own code that draws it (`engine/js/effects.js`); a module only asks for it.
+
+- **Asking.** The manifest names the effects it may use: `"screen": {"effects": ["snow"]}`. The install review shows each one. Effects there are now: `snow` (snow falling with gravity and the wind, drifting along the bottom of the picture until a snow plow or a man with a snow blower clears it; now and then a skater goes by on top).
+- **Turning it on.** A retained message on `jukebox/<id>/screen/effect`: `{"v": 1, "effect": "snow", "amount": "light" | "normal" | "heavy"}`, or `{"v": 1, "effect": null}` to turn it off. When it's on and off (a season, the weather, the owner's own setting) is the module's business.
+- **Only while it's alive.** The screen shows a module's effect only while its heartbeat is fresh (heard in the last 20 seconds), so a module that stops or is removed takes its effect with it, even with its retained message still on the bus.
+- If two modules ask for snow, the heavier amount wins. Nothing is drawn, and nothing runs, while no effect is on or while the screen is asleep.
+- **The cost.** An effect keeps drawing as long as it's on, 30 frames a second. Snow, measured on the Pi 5's browser: about 1.6 ms a frame (5% of one core), about 3.5 ms (11%) for the few seconds the plow or the blower goes by. The sky erases only where each flake was, and the ground is redrawn four times a second unless someone's going by. A module that uses an effect should say so for the Pi 4 in its `boards` (see [modules.md](modules.md)).
+
+Proven with **Holiday Lights** (`modules/jb-holiday/`): snow in the Christmas season, heavier while Weather says it's snowing outside.
 
 ## Bus access (installed modules)
 

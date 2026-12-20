@@ -271,3 +271,35 @@ def test_weather_brings_its_lights_and_idle_show(tmp_path):
     assert all("weather" not in lib.rotation(g) for g in ("pop", "chill"))    # an idle look, not for songs
     text = " ".join(r["text"] for r in module_mgr.review(json.loads((WEATHER / "module.json").read_text())))
     assert "lightning" in text and "Adds 1 light show" in text
+
+
+def test_holiday_asks_for_snow_on_the_screen(tmp_path):
+    root = REPO / "modules" / "jb-holiday"
+    m = json.loads((root / "module.json").read_text())
+    assert module_mgr.check_manifest(m, root, set()) == []
+    assert module_blocks.screen_effects([root.parent])["jb-holiday"] == ["snow"]
+    text = " / ".join(r["text"] for r in module_mgr.review(m))
+    assert "Can show on the screen: snow falling" in text
+    for bad in ({"effects": ["fireworks"]}, {"effects": []}, ["snow"], {"effects": ["snow"], "z": 1}):
+        assert "\"screen\" must be" in " ".join(module_mgr.check_manifest({**m, "screen": bad}, root, set())), bad
+    # Weather asks for none: the kiosk gets nothing for it.
+    assert "jb-weather" not in module_blocks.screen_effects([WEATHER.parent])
+
+
+def test_holiday_snows_in_season_only(monkeypatch):
+    import datetime as d
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("holiday_main", REPO / "modules" / "jb-holiday" / "main.py")
+    hm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hm)
+    snow = lambda day, s=None, w=None: hm.effect({**hm.DEFAULTS, **(s or {})}, d.date.fromisoformat(day), w)
+    assert snow("2026-11-26")["effect"] is None               # Thanksgiving itself
+    assert snow("2026-11-27") == {"v": 1, "effect": "snow", "amount": "normal"}
+    assert snow("2025-11-28")["effect"] == "snow"             # 2025: Thanksgiving was the 27th
+    assert snow("2027-01-01")["effect"] == "snow" and snow("2027-01-02")["effect"] is None
+    assert snow("2026-07-04")["effect"] is None
+    assert snow("2026-12-20", {"screen-snow": False})["effect"] is None
+    assert snow("2026-12-20", {"snow-amount": "light"})["amount"] == "light"
+    assert snow("2026-12-20", {"snow-amount": "light"}, {"code": 73})["amount"] == "heavy"     # snowing outside
+    assert snow("2026-12-20", {"follow-weather": False}, {"code": 73})["amount"] == "normal"
+    assert snow("2026-12-20", None, {"code": 61})["amount"] == "normal"                       # rain

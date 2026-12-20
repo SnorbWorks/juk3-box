@@ -98,6 +98,7 @@ def check_manifest(m, root: Path, taken: set[str]) -> list[str]:
         p.extend(module_blocks.check_block(mid, root, b))
     p.extend(light_inputs.check_manifest_lights(m.get("lights")))
     p.extend(check_shows(mid, root, m.get("shows")))
+    p.extend(module_blocks.check_screen(m.get("screen")))
     return p
 
 
@@ -138,6 +139,9 @@ def review(m: dict) -> list[dict]:
         out.append({"icon": "puzzle", "text": f"Adds a \"{b.get('label')}\" block to the page builder"})
     for text in light_inputs.review_lights(m.get("lights")):
         out.append({"icon": "lightbulb", "text": text})
+    for e in (m.get("screen") or {}).get("effects") or []:
+        if e in module_blocks.SCREEN_EFFECTS:
+            out.append({"icon": "monitor", "text": f"Can show on the screen: {module_blocks.SCREEN_EFFECTS[e].lower()}"})
     if m.get("shows"):
         out.append({"icon": "sparkles", "text": f"Adds {len(m['shows'])} light show{'s' if len(m['shows']) != 1 else ''}"})
     if m.get("owner_settings"):

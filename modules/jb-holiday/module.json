@@ -2,16 +2,19 @@
   "contract": 1,
   "id": "jb-holiday",
   "name": "Holiday Lights",
-  "description": "Christmas and winter holiday light shows for the cabinet: String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles), and a Holiday idle look for when nothing is playing, in the Christmas season only (the day after Thanksgiving to New Year's Day). Other songs keep their usual shows. It can stay installed all year.",
-  "version": "1.0.0",
+  "description": "Christmas and winter holiday light shows for the cabinet, and snow on the screen. String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles); a Holiday idle look plays when nothing is. In the Christmas season (the day after Thanksgiving to New Year's Day) snow falls on the screen and drifts along the bottom, until a snow plow or a man with a snow blower clears it; now and then a skater goes by. Other songs keep their usual shows, and it can stay installed all year.",
+  "version": "1.1.0",
   "roles": [
     "service"
   ],
   "run": "main.py",
   "publishes": [
+    "jukebox/jb-holiday/screen/effect",
     "jukebox/jb-holiday/heartbeat"
   ],
-  "subscribes": [],
+  "subscribes": [
+    "jukebox/jb-weather/current"
+  ],
   "permissions": {
     "network": "none"
   },
@@ -25,5 +28,50 @@
     "shows/holiday-candycane.json",
     "shows/holiday-fireside.json",
     "shows/holiday.json"
-  ]
+  ],
+  "screen": {
+    "effects": [
+      "snow"
+    ]
+  },
+  "owner_settings": {
+    "screen-snow": {
+      "type": "toggle",
+      "label": "Snow on the screen",
+      "default": true,
+      "help": "In the Christmas season, snow falls on the screen and drifts along the bottom."
+    },
+    "snow-amount": {
+      "type": "enum",
+      "label": "How much snow",
+      "default": "normal",
+      "options": [
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "heavy",
+          "label": "Heavy"
+        }
+      ]
+    },
+    "follow-weather": {
+      "type": "toggle",
+      "label": "Heavier when it snows outside",
+      "default": true,
+      "help": "With the Weather module installed: heavy snow on the screen while it's snowing where the jukebox is."
+    }
+  },
+  "boards": {
+    "pi4": {
+      "suggested": false,
+      "why": "The snow on the screen keeps the Pi 4's graphics busy all season, and the knob and the music have less to work with. The light shows alone are light: install it and turn off Snow on the screen.",
+      "cost": "the snow: about 5% of a core on a Pi 5 (more while the plow goes by); more on a Pi 4"
+    }
+  }
 }

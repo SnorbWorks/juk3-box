@@ -59,6 +59,19 @@ html, body {
   display: none !important;
 }
 
+/* Screen effects (js/effects.js): over the page, under the popups; never in the way of a touch. */
+#jb-effects {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+#jb-effects canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
 /* Popups open over everything; the theme styles the popup itself. */
 #jb-popup-layer {
   position: fixed;

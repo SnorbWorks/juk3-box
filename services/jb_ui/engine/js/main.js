@@ -14,6 +14,7 @@ import { closePopup, initPopups, openPopup, popupOpen, updatePopup } from './pop
 import { initPhones, openSwitcher } from './phones.js';
 import { initWholeHome } from './wholehome.js';
 import { initDisplay } from './display.js';
+import { initEffects } from './effects.js';
 import { initSources, SOURCE_SCREENS } from './sources.js';
 import { initSetup } from './setup.js';
 import { sectionView } from './sections.js';
@@ -697,6 +698,7 @@ async function start() {
   watchKeyboard();
   watchVolumeKeys();
   watchInstalling();
+  if (!PREVIEW) initEffects(theme.screen_effects);   // before connectBus: it watches topics
   connectBus();
   reveal();
 }

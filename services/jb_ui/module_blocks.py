@@ -158,3 +158,33 @@ def contained(css: str) -> bool:
             if depth < 0:
                 return False
     return depth == 0
+
+
+# Screen effects (installed-modules.md, "Screen effects"): drawn by the
+# engine itself (engine/js/effects.js), over the page and under the popups,
+# never by module code. A module asks for them in its manifest ("screen":
+# {"effects": [...]}) and turns one on with a retained message on
+# jukebox/<id>/screen/effect, honoured only while its heartbeat is fresh.
+SCREEN_EFFECTS = {
+    "snow": "Snow falling on the screen and drifting along the bottom",
+}
+
+
+def check_screen(screen) -> list[str]:
+    """What's wrong with a manifest's "screen" (empty: fine, or none)."""
+    if screen is None:
+        return []
+    effects = screen.get("effects") if isinstance(screen, dict) else None
+    if not isinstance(effects, list) or not effects or not all(e in SCREEN_EFFECTS for e in effects) \
+            or set(screen) != {"effects"}:
+        return [f'"screen" must be {{"effects": [...]}} naming some of: {", ".join(sorted(SCREEN_EFFECTS))}']
+    return []
+
+
+def screen_effects(folders: list[Path]) -> dict[str, list[str]]:
+    """{module id: the screen effects it may turn on}, for the engine."""
+    out = {}
+    for mid, (m, _) in manifests(folders).items():
+        if not check_screen(m.get("screen")) and m.get("screen"):
+            out[mid] = list(dict.fromkeys(m["screen"]["effects"]))
+    return out

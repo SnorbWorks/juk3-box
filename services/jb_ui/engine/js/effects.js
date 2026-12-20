@@ -1,0 +1,119 @@
+// Screen effects (docs/contracts/installed-modules.md, "Screen effects"):
+// drawn by the engine over the page and under the popups, in a layer
+// that ignores touches (snow: a canvas for the sky, one for the ground). A module that asked for an effect in its manifest
+// (theme.screen_effects: {module id: [effects]}) turns it on with a
+// retained message on jukebox/<id>/screen/effect:
+//   {"v": 1, "effect": "snow", "amount": "light" | "normal" | "heavy"}
+// or {"v": 1, "effect": null} to turn it off. It counts only while the
+// module's heartbeat is fresh, so a module that stops or is removed takes
+// its effect with it. Nothing is drawn (and nothing runs) with no effect
+// on, or while the screen is asleep.
+
+import { watchTopic } from './bus.js';
+import { Snow } from './snow.js';
+import { store } from './store.js';
+
+const FPS = 30;
+const ALIVE_MS = 20000;         // a heartbeat older than this: the module's gone
+const CHECK_MS = 5000;
+const GROUND_EVERY_MS = 3000;   // the picture area's bottom, looked up again
+
+let layer = null;
+let canvas = null;              // the sky
+let groundCanvas = null;        // the ground: a strip along the bottom (snow.stripTop)
+let snow = null;
+let running = false;
+let last = 0;
+let groundAt = 0;
+const wanted = new Map();       // module id -> its effect message
+const beats = new Map();        // module id -> when its heartbeat was last heard
+
+export function initEffects(allowed) {
+  const ids = Object.keys(allowed || {}).filter(id => (allowed[id] || []).includes('snow'));
+  if (!ids.length) return;
+  layer = document.createElement('div');
+  layer.id = 'jb-effects';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.hidden = true;
+  canvas = document.createElement('canvas');
+  groundCanvas = document.createElement('canvas');
+  layer.append(canvas, groundCanvas);
+  document.body.append(layer);
+  for (const id of ids) {
+    const topic = `jukebox/${id}/screen/effect`, beat = `jukebox/${id}/heartbeat`;
+    watchTopic(topic);
+    watchTopic(beat);
+    store.watch(canvas, `topic:${topic}`, msg => { wanted.set(id, msg); update(); });
+    store.watch(canvas, `topic:${beat}`, msg => { if (msg) beats.set(id, Date.now()); if (!running) update(); });
+  }
+  store.watch(canvas, 'display', () => update());
+  addEventListener('resize', () => { if (snow) size(); });
+  setInterval(update, CHECK_MS);
+}
+
+// The snow one module asks for now (the heaviest, if several do), or null.
+function current() {
+  const order = { light: 0, normal: 1, heavy: 2 };
+  let best = null;
+  for (const [id, msg] of wanted) {
+    if (!msg || msg.v !== 1 || msg.effect !== 'snow') continue;
+    if (Date.now() - (beats.get(id) || 0) > ALIVE_MS) continue;
+    const amount = order[msg.amount] !== undefined ? msg.amount : 'normal';
+    if (!best || order[amount] > order[best]) best = amount;
+  }
+  return best;
+}
+
+function update() {
+  if (!canvas) return;
+  const amount = store.get('display')?.asleep ? null : current();
+  if (!amount) {
+    if (running) {
+      running = false;
+      layer.hidden = true;
+      snow.drawnAt = -1;          // draw it all again when it comes back
+      snow.prev = null;
+    }
+    return;
+  }
+  if (!snow) {
+    snow = new Snow(canvas.getContext('2d'), groundCanvas.getContext('2d'));
+    size();
+  }
+  snow.setAmount(amount);
+  if (!running) {
+    running = true;
+    layer.hidden = false;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  }
+}
+
+// The canvas fills the panel; the snow lands on the bottom of the picture
+// area (#jb-root, fitted inside the cabinet's glass by display.js).
+function size() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  snow.resize(canvas.width, canvas.height, ground());
+  groundCanvas.style.top = `${snow.stripTop}px`;
+}
+
+function ground() {
+  const r = document.getElementById('jb-root')?.getBoundingClientRect();
+  return r && r.height > 0 ? Math.min(innerHeight, r.bottom) : innerHeight;
+}
+
+function frame(now) {
+  if (!running) return;
+  requestAnimationFrame(frame);
+  if (now - last < 1000 / FPS - 2) return;
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (now - groundAt > GROUND_EVERY_MS) {
+    groundAt = now;
+    const g = ground();
+    if (Math.abs(g - snow.ground) > 1) size();
+  }
+  snow.step(dt);
+  snow.draw();
+}
