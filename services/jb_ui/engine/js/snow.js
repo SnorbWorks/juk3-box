@@ -266,7 +266,7 @@ export class Snow {
     const c = this.ctx, p = this.prev;
     if (!p) { c.clearRect(0, 0, this.w, this.hgt); return; }
     for (let i = 0; i < p.length; i += 3) {
-      const r = p[i + 2] + 2;
+      const r = p[i + 2] + 3;          // and its soft edge, at half size too
       c.clearRect(p[i] - r, p[i + 1] - r, 2 * r, 2 * r);
     }
   }

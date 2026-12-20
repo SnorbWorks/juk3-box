@@ -14,6 +14,11 @@ import { Snow } from './snow.js';
 import { store } from './store.js';
 
 const FPS = 30;
+// The sky (the falling flakes) is drawn at half the screen's resolution and
+// scaled up: soft flakes look the same, and there's a quarter as much canvas
+// for the browser to hand to the GPU every frame (at full size the snow cost
+// the cabinet's kiosk about 35% of a core).
+const SKY_SCALE = 0.5;
 const ALIVE_MS = 20000;         // a heartbeat older than this: the module's gone
 const CHECK_MS = 5000;
 const GROUND_EVERY_MS = 3000;   // the picture area's bottom, looked up again
@@ -92,9 +97,10 @@ function update() {
 // The canvas fills the panel; the snow lands on the bottom of the picture
 // area (#jb-root, fitted inside the cabinet's glass by display.js).
 function size() {
-  canvas.width = innerWidth;
-  canvas.height = innerHeight;
-  snow.resize(canvas.width, canvas.height, ground());
+  canvas.width = Math.round(innerWidth * SKY_SCALE);
+  canvas.height = Math.round(innerHeight * SKY_SCALE);
+  canvas.getContext('2d').setTransform(SKY_SCALE, 0, 0, SKY_SCALE, 0, 0);
+  snow.resize(innerWidth, innerHeight, ground());
   groundCanvas.style.top = `${snow.stripTop}px`;
 }
 
