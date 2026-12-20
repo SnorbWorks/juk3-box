@@ -51,7 +51,7 @@ All of [modules.md](modules.md)'s fields, plus:
 | `permissions.network` | installed | `none` (default): only the bus. `internet`: the internet, but not this Pi's own services or the local network. (`lan` is reserved: it would let a module reach the open bus listeners, so it isn't granted until the core moves to bus logins) |
 | `permissions.devices` | installed | Reserved (`bluetooth`, `audio`, `gpio`...). None are granted in version 1 |
 | `resources` | installed | `cpu`: percent of one core (default 25, at most 100). `memory_mb` (default 128, at most 512). Enforced; shown on the module's card |
-| `owner_settings` | both | Settings the owner changes in the admin (the module's card, Settings). Types: `text`, `number` (`min`, `max`), `enum` (`options`), `toggle`, `secret` (stored privately, never shown back in full), `location` (the owner types a ZIP code or a town and picks the exact match; the module gets `{name, admin1, country, latitude, longitude, timezone, label}`) |
+| `owner_settings` | both | Settings the owner changes in the admin (the module's card, Settings). Types: `text`, `number` (`min`, `max`; `"slider": true` shows a slider, `ends` the words under its two ends, `["Still", "Gusty"]`; since v0.4.11), `enum` (`options`), `toggle`, `secret` (stored privately, never shown back in full), `location` (the owner types a ZIP code or a town and picks the exact match; the module gets `{name, admin1, country, latitude, longitude, timezone, label}`) |
 | `blocks` | both | Blocks the module adds to the page builder (see Blocks) |
 | `screen` | both | Screen effects the module may turn on: `{"effects": ["snow"]}` (see Screen effects) |
 
@@ -75,9 +75,15 @@ A module's block is **declarative**: markup and style files plus data off the bu
 An effect drawn over the whole screen: over the page, under popups, never in the way of a touch. Like blocks, it's the engine's own code that draws it (`engine/js/effects.js`); a module only asks for it.
 
 - **Asking.** The manifest names the effects it may use: `"screen": {"effects": ["snow"]}`. The install review shows each one. Effects there are now: `snow` (snow falling with gravity and the wind, drifting along the bottom of the picture until a snow plow or a man with a snow blower clears it; now and then a skater goes by on top).
-- **Turning it on.** A retained message on `jukebox/<id>/screen/effect`: `{"v": 1, "effect": "snow", "amount": "light" | "normal" | "heavy"}`, or `{"v": 1, "effect": null}` to turn it off. When it's on and off (a season, the weather, the owner's own setting) is the module's business.
+- **Turning it on.** A retained message on `jukebox/<id>/screen/effect`, or `{"v": 1, "effect": null}` to turn it off. When it's on and off (a season, the weather, the owner's own setting) is the module's business. Snow's message (each knob optional; out of range is held to the range):
+
+  ```json
+  {"v": 1, "effect": "snow", "density": 5, "speed": 5, "size": "mixed", "wind": 3, "depth": 5, "amount": "normal"}
+  ```
+
+  `density` 1-10, how much snow; `speed` 1-10, how fast it falls; `size` `small`, `mixed` (big and small) or `big`; `wind` 0-10; `depth` 0-10, how deep it can pile up (5: 11% of the screen, 10: twice that; 0: it doesn't, and no plow or snow blower comes). The numbers given are the usual. A cabinet before v0.4.11 reads only `amount` (`light`, `normal`, `heavy`), so send it too. The knobs change the snow at once, without starting it again.
 - **Only while it's alive.** The screen shows a module's effect only while its heartbeat is fresh (heard in the last 20 seconds), so a module that stops or is removed takes its effect with it, even with its retained message still on the bus.
-- If two modules ask for snow, the heavier amount wins. Nothing is drawn, and nothing runs, while no effect is on or while the screen is asleep.
+- If two modules ask for snow, the one with more (`density`) wins. Nothing is drawn, and nothing runs, while no effect is on or while the screen is asleep.
 - **The cost.** An effect keeps drawing as long as it's on, 30 frames a second. Snow, measured on the Pi 5's browser: about 1.6 ms a frame (5% of one core), about 3.5 ms (11%) for the few seconds the plow or the blower goes by. The sky erases only where each flake was, and the ground is redrawn four times a second unless someone's going by. A module that uses an effect should say so for the Pi 4 in its `boards` (see [modules.md](modules.md)).
 
 Proven with **Holiday Lights** (`modules/jb-holiday/`): snow in the Christmas season, heavier while Weather says it's snowing outside.

@@ -1,9 +1,12 @@
 // Screen effects (docs/contracts/installed-modules.md, "Screen effects"):
 // drawn by the engine over the page and under the popups, in a layer
-// that ignores touches (snow: a canvas for the sky, one for the ground). A module that asked for an effect in its manifest
-// (theme.screen_effects: {module id: [effects]}) turns it on with a
-// retained message on jukebox/<id>/screen/effect:
-//   {"v": 1, "effect": "snow", "amount": "light" | "normal" | "heavy"}
+// that ignores touches (snow: a canvas for the sky, one for the ground).
+// A module that asked for an effect in its manifest (theme.screen_effects:
+// {module id: [effects]}) turns it on with a retained message on
+// jukebox/<id>/screen/effect:
+//   {"v": 1, "effect": "snow", "density": 1-10, "speed": 1-10,
+//    "size": "small" | "mixed" | "big", "wind": 0-10, "depth": 0-10}
+// (each optional; before v0.4.11 only "amount": "light" | "normal" | "heavy")
 // or {"v": 1, "effect": null} to turn it off. It counts only while the
 // module's heartbeat is fresh, so a module that stops or is removed takes
 // its effect with it. Nothing is drawn (and nothing runs) with no effect
@@ -56,23 +59,23 @@ export function initEffects(allowed) {
   setInterval(update, CHECK_MS);
 }
 
-// The snow one module asks for now (the heaviest, if several do), or null.
+// The snow a module asks for now (the most of it, if several do), or null.
+const OLD_AMOUNTS = { light: 3, normal: 5, heavy: 8 };
 function current() {
-  const order = { light: 0, normal: 1, heavy: 2 };
   let best = null;
   for (const [id, msg] of wanted) {
     if (!msg || msg.v !== 1 || msg.effect !== 'snow') continue;
     if (Date.now() - (beats.get(id) || 0) > ALIVE_MS) continue;
-    const amount = order[msg.amount] !== undefined ? msg.amount : 'normal';
-    if (!best || order[amount] > order[best]) best = amount;
+    const tune = { ...msg, density: msg.density ?? OLD_AMOUNTS[msg.amount] ?? 5 };
+    if (!best || tune.density > best.density) best = tune;
   }
   return best;
 }
 
 function update() {
   if (!canvas) return;
-  const amount = store.get('display')?.asleep ? null : current();
-  if (!amount) {
+  const tune = store.get('display')?.asleep ? null : current();
+  if (!tune) {
     if (running) {
       running = false;
       layer.hidden = true;
@@ -85,7 +88,7 @@ function update() {
     snow = new Snow(canvas.getContext('2d'), groundCanvas.getContext('2d'));
     size();
   }
-  snow.setAmount(amount);
+  if (snow.setTune(tune)) groundCanvas.style.top = `${snow.stripTop}px`;
   if (!running) {
     running = true;
     layer.hidden = false;

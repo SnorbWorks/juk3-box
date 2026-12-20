@@ -94,6 +94,9 @@ def check_manifest(m, root: Path, taken: set[str]) -> list[str]:
         for k, s in os_.items():
             if not themes.SETTING_RE.match(k) or not isinstance(s, dict) or s.get("type") not in SETTING_TYPES:
                 p.append(f"setting {k!r}: type must be one of {', '.join(sorted(SETTING_TYPES))}")
+            elif s.get("slider") and not (s["type"] == "number" and isinstance(s.get("min"), (int, float))
+                                          and isinstance(s.get("max"), (int, float)) and s["min"] < s["max"]):
+                p.append(f"setting {k!r}: a slider is a number with a min and a max")
     for b in m.get("blocks", []) or []:
         p.extend(module_blocks.check_block(mid, root, b))
     p.extend(light_inputs.check_manifest_lights(m.get("lights")))

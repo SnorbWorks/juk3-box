@@ -6,9 +6,10 @@ The program's job is the snow (docs/contracts/installed-modules.md,
 "Screen effects"): in the Christmas season (the day after Thanksgiving to
 New Year's Day), with the owner's "Snow on the screen" on, it asks the
 kiosk for its snow effect, retained on jukebox/jb-holiday/screen/effect,
-and turns it off again outside it. With Weather installed and "Heavier when
-it snows outside" on, it's heavy snow while it's snowing where the jukebox
-is. The kiosk shows the snow only while this program's heartbeat is
+and turns it off again outside it. The owner's knobs (how much snow, how fast
+it falls, the flakes' size, wind, how deep it piles up) go with it. With
+Weather installed and "More when it snows outside" on, there's more snow
+while it's snowing where the jukebox is. The kiosk shows the snow only while this program's heartbeat is
 fresh, so a module that's stopped or removed takes its snow with it.
 """
 
@@ -45,13 +46,23 @@ def in_season(today: datetime.date) -> bool:
 
 
 def effect(s: dict, today: datetime.date, weather: dict | None) -> dict:
-    """What the screen should show."""
+    """What the screen should show: the snow and the owner's knobs for it
+    (docs/contracts/installed-modules.md, Screen effects)."""
     if not s.get("screen-snow", True) or not in_season(today):
         return {"v": 1, "effect": None}
-    amount = s.get("snow-amount") if s.get("snow-amount") in ("light", "normal", "heavy") else "normal"
+
+    def knob(key, lo, hi, usual):
+        v = s.get(key)
+        return max(lo, min(hi, v)) if isinstance(v, (int, float)) and not isinstance(v, bool) else usual
+
+    density = knob("snow-density", 1, 10, 5)
     if s.get("follow-weather", True) and weather and weather.get("code") in SNOW_CODES:
-        amount = "heavy"
-    return {"v": 1, "effect": "snow", "amount": amount}
+        density = min(10, density + 3)          # snowing outside: more
+    size = s.get("flake-size") if s.get("flake-size") in ("small", "mixed", "big") else "mixed"
+    return {"v": 1, "effect": "snow", "density": density, "speed": knob("fall-speed", 1, 10, 5), "size": size,
+            "wind": knob("wind", 0, 10, 3), "depth": knob("snow-depth", 0, 10, 5),
+            # for a cabinet before v0.4.11, which knows only this
+            "amount": "light" if density <= 3 else "heavy" if density >= 8 else "normal"}
 
 
 async def run() -> None:
@@ -80,7 +91,7 @@ async def run() -> None:
                         want = effect(settings(DEFAULTS), datetime.date.today(), weather)
                         if want != last:
                             await bus.publish(EFFECT_TOPIC, want, retain=True)
-                            log.info("screen: %s", want.get("effect") and f"snow ({want['amount']})" or "no snow")
+                            log.info("screen: %s", want.get("effect") and "snow " + json.dumps({k: v for k, v in want.items() if k not in ("v", "effect", "amount")}) or "no snow")
                             last = want
                         wake.clear()
                         try:

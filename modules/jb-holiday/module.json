@@ -3,7 +3,7 @@
   "id": "jb-holiday",
   "name": "Holiday Lights",
   "description": "Christmas and winter holiday light shows for the cabinet, and snow on the screen. String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles); a Holiday idle look plays when nothing is. In the Christmas season (the day after Thanksgiving to New Year's Day) snow falls on the screen and drifts along the bottom, until a snow plow or a man with a snow blower clears it; now and then a skater goes by. Other songs keep their usual shows, and it can stay installed all year.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "roles": [
     "service"
   ],
@@ -41,30 +41,79 @@
       "default": true,
       "help": "In the Christmas season, snow falls on the screen and drifts along the bottom."
     },
-    "snow-amount": {
-      "type": "enum",
+    "snow-density": {
+      "type": "number",
+      "slider": true,
+      "min": 1,
+      "max": 10,
+      "default": 5,
       "label": "How much snow",
-      "default": "normal",
+      "ends": [
+        "A few flakes",
+        "A blizzard"
+      ]
+    },
+    "fall-speed": {
+      "type": "number",
+      "slider": true,
+      "min": 1,
+      "max": 10,
+      "default": 5,
+      "label": "How fast it falls",
+      "ends": [
+        "Drifting down",
+        "Fast"
+      ]
+    },
+    "flake-size": {
+      "type": "enum",
+      "label": "Snowflakes",
+      "default": "mixed",
       "options": [
         {
-          "value": "light",
-          "label": "Light"
+          "value": "small",
+          "label": "Small"
         },
         {
-          "value": "normal",
-          "label": "Normal"
+          "value": "mixed",
+          "label": "Big and small"
         },
         {
-          "value": "heavy",
-          "label": "Heavy"
+          "value": "big",
+          "label": "Big"
         }
       ]
     },
+    "wind": {
+      "type": "number",
+      "slider": true,
+      "min": 0,
+      "max": 10,
+      "default": 3,
+      "label": "Wind",
+      "ends": [
+        "Still",
+        "Gusty"
+      ]
+    },
+    "snow-depth": {
+      "type": "number",
+      "slider": true,
+      "min": 0,
+      "max": 10,
+      "default": 5,
+      "label": "How deep it piles up",
+      "ends": [
+        "Doesn't pile up",
+        "Deep drifts"
+      ],
+      "help": "At 0 nothing piles up, so no plow or snow blower comes by."
+    },
     "follow-weather": {
       "type": "toggle",
-      "label": "Heavier when it snows outside",
+      "label": "More when it snows outside",
       "default": true,
-      "help": "With the Weather module installed: heavy snow on the screen while it's snowing where the jukebox is."
+      "help": "With the Weather module installed: more snow on the screen while it's snowing where the jukebox is."
     }
   },
   "boards": {

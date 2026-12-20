@@ -8,6 +8,11 @@
 // ground is, call step(dt) and draw(). No DOM, no bus (tests and the
 // harness drive it with their own clock).
 //
+// The owner's knobs (setTune, from the module's settings): density 1-10
+// (how much snow), speed 1-10 (how fast it falls), size small / mixed /
+// big, wind 0-10, depth 0-10 (how deep it can pile up; 0: it doesn't).
+// 5, mixed, 3, 5 are the usual.
+//
 // Cheap to draw (measured on the Pi 5): with a second canvas for the ground
 // (a strip along the bottom, from stripTop down), the sky erases only where
 // each flake was instead of the whole screen, and the ground is drawn again
@@ -31,10 +36,13 @@
 
 const TAU = Math.PI * 2;
 const CELL = 6;                 // ground column width, px (at 1080 high)
-const CAP = 0.11;               // the snow at most this much of the height
+const CAP = 0.11;               // the snow at most this much of the height, at depth 5
 const FILL_S = 14 * 60;         // to fill to the cap, at the usual amount, seconds
 const REPOSE = 0.4;             // the steepest slope snow holds
-const AMOUNTS = { light: 60, normal: 120, heavy: 210 };   // flakes on a 1920x1080 screen
+const FLAKES = 120;             // flakes on a 1920x1080 screen at density 5
+const AMOUNTS = { light: 3, normal: 5, heavy: 8 };          // the older "amount" words, as densities
+const SIZES = { small: [1.0, 2.2], mixed: [1.3, 4.8], big: [3.0, 6.0] };   // flake radius, px at 1080
+const TUNE = { density: 5, speed: 5, size: 'mixed', wind: 3, depth: 5 };
 const CLEAR_EVERY_S = [9 * 60, 20 * 60];
 const SKATE_EVERY_S = [3 * 60, 8 * 60];
 const ROOM = 260;               // over the snow, for the plow, the spray, a skater's jump (px at 1080)
@@ -49,7 +57,7 @@ export class Snow {
     this.drawnAt = -1;            // when the ground was last drawn
     this.prev = null;             // where the flakes were drawn: x, y, r for each
     this.t = 0;
-    this.amount = 'normal';
+    this.tune = { ...TUNE };
     this.flakes = [];
     this.spray = [];            // snow thrown by the blower or the plow: [x, y, vx, vy, life]
     this.actor = null;          // the plow, the blower or the skater going by
@@ -67,7 +75,7 @@ export class Snow {
     this.s = h / 1080;
     this.cell = Math.max(3, Math.round(CELL * this.s));
     this.cols = Math.ceil(w / this.cell) + 1;
-    this.cap = CAP * h;
+    this.cap = CAP * h * this.tune.depth / 5;
     // The ground's own canvas: the strip from stripTop to the bottom.
     this.stripTop = Math.max(0, Math.floor(this.ground - this.cap * 1.25 - ROOM * this.s));
     if (this.gctx) {
@@ -78,7 +86,7 @@ export class Snow {
     this.drawnAt = -1;
     // Keep what's fallen, stretched to the new width.
     const h2 = new Float32Array(this.cols);
-    if (old) for (let i = 0; i < this.cols; i++) h2[i] = old[Math.floor(i / this.cols * old.length)];
+    if (old) for (let i = 0; i < this.cols; i++) h2[i] = Math.min(this.cap * 1.25, old[Math.floor(i / this.cols * old.length)]);
     this.h = h2;
     // Where it piles more: a few soft humps (drifts form there first).
     this.weight = new Float32Array(this.cols);
@@ -87,12 +95,34 @@ export class Snow {
       const x = i / this.cols;
       this.weight[i] = 0.55 + humps.reduce((a, [c, wd, k]) => a + k * Math.exp(-(((x - c) / wd) ** 2)), 0);
     }
-    this.setAmount(this.amount);
+    this.fill();
   }
 
   setAmount(amount) {
-    this.amount = AMOUNTS[amount] ? amount : 'normal';
-    const n = Math.round(AMOUNTS[this.amount] * (this.w * this.hgt) / (1920 * 1080));
+    this.setTune({ density: AMOUNTS[amount] ?? 5 });
+  }
+
+  // The owner's knobs; anything missing or out of range keeps its value.
+  // True when the ground's strip moved (the depth changed): the caller
+  // places its ground canvas again (stripTop).
+  setTune(t = {}) {
+    const n = { ...this.tune };
+    const num = (k, lo, hi) => { const v = Number(t[k]); if (t[k] != null && Number.isFinite(v)) n[k] = Math.max(lo, Math.min(hi, v)); };
+    num('density', 1, 10);
+    num('speed', 1, 10);
+    num('wind', 0, 10);
+    num('depth', 0, 10);
+    if (SIZES[t.size]) n.size = t.size;
+    const resized = n.size !== this.tune.size, deeper = n.depth !== this.tune.depth;
+    this.tune = n;
+    if (resized) for (const f of this.flakes) f.r = this.radius(f.z);
+    if (deeper) this.resize(this.w, this.hgt, this.ground);
+    else this.fill();
+    return deeper;
+  }
+
+  fill() {
+    const n = Math.round(FLAKES * (this.tune.density / 5) ** 1.4 * (this.w * this.hgt) / (1920 * 1080));
     if (n === this.flakes.length) return;
     while (this.flakes.length < n) this.flakes.push(this.flake(true));
     this.flakes.length = n;
@@ -101,14 +131,18 @@ export class Snow {
 
   flake(anywhere) {
     const z = [0.45, 0.7, 1][Math.floor(Math.random() * 3)];
-    const r = rand(1.6, 4.0) * this.s * z;
+    const r = this.radius(z);
     return { x: rand(-0.05, 1.05) * this.w, y: anywhere ? rand(0, this.ground) : rand(-40, -5) * this.s,
              r, z, vy: 0, ph: rand(0, TAU), sw: rand(0.6, 1.6) };
   }
 
+  radius(z) {
+    return rand(...SIZES[this.tune.size]) * this.s * z;
+  }
+
   wind() {
     const t = this.t;
-    return 0.45 * Math.sin(t / 23) + 0.25 * Math.sin(t / 7.3 + 1.3) + 0.15 * Math.sin(t / 2.1 + 4);
+    return this.tune.wind / 3 * (0.45 * Math.sin(t / 23) + 0.25 * Math.sin(t / 7.3 + 1.3) + 0.15 * Math.sin(t / 2.1 + 4));
   }
 
   surface(x) {
@@ -125,12 +159,12 @@ export class Snow {
   step(dt) {
     dt = Math.min(dt, 0.1);
     this.t += dt;
-    const s = this.s, wind = this.wind();
+    const s = this.s, wind = this.wind(), fall = 0.4 + 0.12 * this.tune.speed;   // speed 5: 1
     // How much a landing flake adds, so the ground fills to the cap in about FILL_S.
-    const landings = this.flakes.length * 70 * s / Math.max(1, this.ground);   // a second, roughly
-    const add = this.cap / FILL_S * this.cols / Math.max(1, landings) * (AMOUNTS.normal / AMOUNTS[this.amount]) ** 0.3;
+    const landings = this.flakes.length * 70 * s * fall / Math.max(1, this.ground);   // a second, roughly
+    const add = this.cap / FILL_S * this.cols / Math.max(1, landings) * (5 / this.tune.density) ** 0.3;
     for (const f of this.flakes) {
-      const term = (32 + 16 * f.r / s) * s * f.z;          // terminal speed, px/s
+      const term = (32 + 16 * f.r / s) * s * f.z * fall;   // terminal speed, px/s
       f.vy += (term - f.vy) * Math.min(1, dt * 2.2);        // gravity against the air
       f.x += (wind * 55 * s * f.z + Math.sin(this.t * f.sw + f.ph) * 14 * s) * dt;
       f.y += f.vy * dt;
@@ -160,26 +194,26 @@ export class Snow {
 
   // Snow slides off steep slopes; the wind nudges it downwind.
   settle(wind, dt) {
-    const h = this.h, lim = REPOSE * this.cell, k = Math.min(1, dt * 6);
+    const h = this.h, n = this.cols, lim = REPOSE * this.cell, k = Math.min(1, dt * 12), top = this.cap * 1.25;
     // Loose snow evens out a little (no single-column spikes), keeping the drifts.
     const e = Math.min(0.25, dt * 1.5);
-    for (let i = 1; i < this.cols - 1; i++) h[i] += e * ((h[i - 1] + h[i + 1]) / 2 - h[i]);
-    for (let i = 0; i < this.cols - 1; i++) {
+    for (let i = 1; i < n - 1; i++) h[i] += e * ((h[i - 1] + h[i + 1]) / 2 - h[i]);
+    // Too steep slides down: a sweep each way, so a fast pile can't outrun it.
+    const slide = i => {
       const d = h[i] - h[i + 1];
       if (d > lim) { const m = (d - lim) * 0.5 * k; h[i] -= m; h[i + 1] += m; }
       else if (-d > lim) { const m = (-d - lim) * 0.5 * k; h[i + 1] -= m; h[i] += m; }
-    }
-    const blow = Math.abs(wind) * 0.004 * dt * 60;
+    };
+    for (let i = 0; i < n - 1; i++) slide(i);
+    for (let i = n - 2; i >= 0; i--) slide(i);
+    // The wind carries a little downwind; each column gives once (from the
+    // downwind end back), so it doesn't comb the surface.
+    const blow = Math.abs(wind) * 0.0013 * dt * 60;
     if (blow > 0) {
-      const dir = wind > 0 ? 1 : -1;
-      for (let j = 0; j < this.cols; j += 3) {
-        const i = dir > 0 ? j : this.cols - 1 - j, n = i + dir;
-        if (n < 0 || n >= this.cols) continue;
-        const m = h[i] * blow;
-        h[i] -= m;
-        h[n] += m;
-      }
+      if (wind > 0) for (let i = n - 2; i >= 0; i--) { const m = h[i] * blow; h[i] -= m; h[i + 1] += m; }
+      else for (let i = 1; i < n; i++) { const m = h[i] * blow; h[i] -= m; h[i - 1] += m; }
     }
+    for (let i = 0; i < n; i++) if (h[i] > top) h[i] = top;
   }
 
   // The plow, the blower and the skater ---------------------------------------------
@@ -195,7 +229,7 @@ export class Snow {
     const deep = this.depth();
     if ((this.nextClear <= 0 && deep > 0.2 * this.cap) || deep > 0.8 * this.cap) {
       this.start(Math.random() < 0.5 ? 'plow' : 'blower');
-    } else if (this.nextSkate <= 0 && deep > 0.12 * this.cap) {
+    } else if (this.nextSkate <= 0 && (deep > 0.12 * this.cap || this.cap === 0)) {   // no snow: on the bottom
       this.start('skater');
     }
   }

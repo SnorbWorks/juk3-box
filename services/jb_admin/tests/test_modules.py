@@ -294,12 +294,25 @@ def test_holiday_snows_in_season_only(monkeypatch):
     spec.loader.exec_module(hm)
     snow = lambda day, s=None, w=None: hm.effect({**hm.DEFAULTS, **(s or {})}, d.date.fromisoformat(day), w)
     assert snow("2026-11-26")["effect"] is None               # Thanksgiving itself
-    assert snow("2026-11-27") == {"v": 1, "effect": "snow", "amount": "normal"}
+    assert snow("2026-11-27") == {"v": 1, "effect": "snow", "density": 5, "speed": 5, "size": "mixed",
+                                  "wind": 3, "depth": 5, "amount": "normal"}
     assert snow("2025-11-28")["effect"] == "snow"             # 2025: Thanksgiving was the 27th
     assert snow("2027-01-01")["effect"] == "snow" and snow("2027-01-02")["effect"] is None
     assert snow("2026-07-04")["effect"] is None
     assert snow("2026-12-20", {"screen-snow": False})["effect"] is None
-    assert snow("2026-12-20", {"snow-amount": "light"})["amount"] == "light"
-    assert snow("2026-12-20", {"snow-amount": "light"}, {"code": 73})["amount"] == "heavy"     # snowing outside
-    assert snow("2026-12-20", {"follow-weather": False}, {"code": 73})["amount"] == "normal"
-    assert snow("2026-12-20", None, {"code": 61})["amount"] == "normal"                       # rain
+    tuned = snow("2026-12-20", {"snow-density": 2, "fall-speed": 9, "flake-size": "big", "wind": 0, "snow-depth": 0})
+    assert tuned["density"] == 2 and tuned["speed"] == 9 and tuned["size"] == "big" and tuned["wind"] == 0 \
+        and tuned["depth"] == 0 and tuned["amount"] == "light"
+    assert snow("2026-12-20", {"snow-density": 2}, {"code": 73})["density"] == 5            # snowing outside: more
+    assert snow("2026-12-20", {"snow-density": 9}, {"code": 73})["density"] == 10
+    assert snow("2026-12-20", {"follow-weather": False}, {"code": 73})["density"] == 5
+    assert snow("2026-12-20", None, {"code": 61})["density"] == 5                            # rain
+    junk = snow("2026-12-20", {"snow-density": "lots", "wind": 99, "flake-size": "huge", "snow-amount": "heavy"})
+    assert junk["density"] == 5 and junk["wind"] == 10 and junk["size"] == "mixed"           # 1.1's old setting ignored
+
+
+def test_number_settings_can_be_sliders():
+    root = REPO / "modules" / "jb-holiday"
+    m = json.loads((root / "module.json").read_text())
+    bad = {**m, "owner_settings": {"a": {"type": "number", "slider": True, "min": 1}, "b": {"type": "toggle", "slider": True}}}
+    assert len([x for x in module_mgr.check_manifest(bad, root, set()) if "slider" in x]) == 2

@@ -119,6 +119,17 @@ function settingsForm(m) {
       return field(spec.label, sel, spec.help);
     }
     if (spec.type === 'toggle') return h('div.field', switchControl(!!v, x => set(x), spec.label), spec.help ? h('span.field-help', spec.help) : null);
+    if (spec.type === 'number' && spec.slider) {
+      // A slider, the words for each end under it (owner_settings "ends").
+      const shown = x => (x ?? spec.default ?? spec.min);
+      const out = h('span.muted', String(shown(v)));
+      const inp = h('input', { type: 'range', min: spec.min, max: spec.max, step: spec.step ?? 1, value: shown(v),
+        style: { flex: '1', minWidth: '0' },
+        oninput: () => { out.textContent = inp.value; set(Number(inp.value)); } });
+      const ends = Array.isArray(spec.ends) && spec.ends.length === 2
+        ? h('div.field-help', { style: { display: 'flex', justifyContent: 'space-between' } }, h('span', spec.ends[0]), h('span', spec.ends[1])) : null;
+      return field(spec.label, h('div', h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center' } }, inp, out), ends), spec.help);
+    }
     if (spec.type === 'number') {
       const inp = h('input', { type: 'number', value: v ?? '', min: spec.min, max: spec.max, oninput: () => set(inp.value === '' ? undefined : Number(inp.value)) });
       return field(spec.label, inp, spec.help);
