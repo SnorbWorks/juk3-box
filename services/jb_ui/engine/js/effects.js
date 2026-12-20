@@ -99,6 +99,7 @@ function update() {
   }
   if (!snow) {
     snow = new Snow(canvas.getContext('2d'), groundCanvas.getContext('2d'));
+    loadSprites().then(sheets => snow.useSprites(sheets)).catch(e => console.warn('snow sprites:', e));
     size();
   }
   if (snow.setTune(tune)) groundCanvas.style.top = `${snow.stripTop}px`;
@@ -112,6 +113,23 @@ function update() {
 
 // The canvas fills the panel; the snow lands on the bottom of the picture
 // area (#jb-root, fitted inside the cabinet's glass by display.js).
+// The plow, the snow blower, the skater, the skiers and the snowmobile:
+// sprite strips in engine/snow (made with tools/snow-art), loaded once.
+async function loadSprites() {
+  const meta = await (await fetch('/engine/snow/sprites.json')).json();
+  const sheets = {};
+  await Promise.all(Object.entries(meta).map(async ([name, m]) => {
+    const img = new Image();
+    await new Promise((ok, no) => {
+      img.onload = ok;
+      img.onerror = () => no(new Error(`${m.src} didn't load`));
+      img.src = `/engine/snow/${m.src}`;
+    });
+    sheets[name] = { ...m, img };
+  }));
+  return sheets;
+}
+
 function size() {
   canvas.width = Math.round(innerWidth * SKY_SCALE);
   canvas.height = Math.round(innerHeight * SKY_SCALE);

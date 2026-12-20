@@ -1,0 +1,44 @@
+{
+ "plow": {
+  "src": "plow.webp",
+  "w": 461,
+  "h": 288,
+  "frames": 4,
+  "shown": 230
+ },
+ "blower": {
+  "src": "blower.webp",
+  "w": 264,
+  "h": 256,
+  "frames": 8,
+  "shown": 205
+ },
+ "skater": {
+  "src": "skater.webp",
+  "w": 189,
+  "h": 238,
+  "frames": 8,
+  "shown": 190
+ },
+ "xc": {
+  "src": "xc.webp",
+  "w": 291,
+  "h": 250,
+  "frames": 8,
+  "shown": 200
+ },
+ "downhill": {
+  "src": "downhill.webp",
+  "w": 249,
+  "h": 188,
+  "frames": 4,
+  "shown": 150
+ },
+ "sled": {
+  "src": "sled.webp",
+  "w": 358,
+  "h": 188,
+  "frames": 4,
+  "shown": 150
+ }
+}

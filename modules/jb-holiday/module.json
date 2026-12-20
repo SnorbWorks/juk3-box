@@ -2,7 +2,7 @@
   "contract": 1,
   "id": "jb-holiday",
   "name": "Holiday Lights",
-  "description": "Christmas and winter holiday light shows for the cabinet, and snow on the screen. String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles); a Holiday idle look plays when nothing is. In the Christmas season (the day after Thanksgiving to New Year's Day) snow falls on the screen and drifts along the bottom, until a snow plow or a man with a snow blower clears it; now and then a skater goes by. Other songs keep their usual shows, and it can stay installed all year.",
+  "description": "Christmas and winter holiday light shows for the cabinet, and snow on the screen. String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles); a Holiday idle look plays when nothing is. In the Christmas season (the day after Thanksgiving to New Year's Day) snow falls on the screen and drifts along the bottom, until a snow plow or a man with a snow blower clears it; now and then a skater, a skier or a snowmobile goes by. Other songs keep their usual shows, and it can stay installed all year.",
   "version": "1.3.0",
   "roles": [
     "service"

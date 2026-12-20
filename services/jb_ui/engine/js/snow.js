@@ -54,7 +54,7 @@ const STREAK = 150;             // faster than this (px/s at 1080), a flake is d
 const FULL_CLEAR = 450;         // more flakes than this: erase the whole sky, it's cheaper
 const CLEAR_EVERY_S = [9 * 60, 20 * 60];
 const SKATE_EVERY_S = [3 * 60, 8 * 60];
-const ROOM = 260;               // over the snow, for the plow, the spray, a skater's jump (px at 1080)
+const ROOM = 420;               // over the snow, for the plow, the spray, a skier's or the snowmobile's jumps (px at 1080)
 const GROUND_EVERY_S = 0.25;    // the ground drawn again this often while nothing goes by
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -243,7 +243,17 @@ export class Snow {
     for (let i = 0; i < n; i++) if (h[i] > top) h[i] = top;
   }
 
-  // The plow, the blower and the skater ---------------------------------------------
+  // Who comes by ---------------------------------------------------------------------
+  //
+  // The plow and the man with the snow blower clear it; between times a
+  // visitor: the skater, a cross-country skier, a downhill skier, a
+  // snowmobile (those two want drifts to jump off). All drawn from sprite
+  // strips (engine/snow/, made with tools/snow-art): until they've loaded
+  // (useSprites), nobody comes.
+
+  useSprites(sheets) {
+    this.sprites = sheets;
+  }
 
   events(dt) {
     if (this.actor) {
@@ -262,8 +272,11 @@ export class Snow {
     if (piling ? this.fullFor > FULL_FOR_S
                : (this.nextClear <= 0 && deep > 0.2 * this.cap) || deep > 0.8 * this.cap) {
       this.start(Math.random() < 0.5 ? 'plow' : 'blower');
-    } else if (this.nextSkate <= 0 && (deep > 0.12 * this.cap || this.cap === 0)) {   // no snow: on the bottom
-      this.start('skater');
+    } else if (this.nextSkate <= 0) {
+      const kinds = ['skater'];                    // no snow: the skater, on the bottom
+      if (deep > 0.12 * this.cap && this.cap > 0) kinds.push('xc');
+      if (deep > 0.3 * this.cap && this.cap > 30 * this.s) kinds.push('downhill', 'sled', 'sled');
+      this.start(kinds[Math.floor(Math.random() * kinds.length)]);
     }
   }
 
@@ -273,18 +286,47 @@ export class Snow {
   wake() {
     const deep = this.depth();
     if (this.cap === 0 || deep < Math.max(0.3 * this.cap, 0.08 * this.hgt)) return false;
-    if (this.actor && !(this.actor instanceof Skater)) return false;   // already on its way
-    this.start(Math.random() < 0.5 ? 'plow' : 'blower');
+    if (this.actor && this.actor.clears) return false;   // already on its way
+    if (!this.start(Math.random() < 0.5 ? 'plow' : 'blower')) return false;
     this.actor.speed *= 1.7;
     return true;
   }
 
-  // Start one now (also for a test, or the owner's preview).
+  // Start one now (also for a test, or the owner's preview): plow, blower,
+  // skater, xc, downhill, sled. False until the sprites are in.
   start(kind) {
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    this.actor = kind === 'plow' ? new Plow(this, dir) : kind === 'blower' ? new Blower(this, dir) : new Skater(this, dir);
-    if (kind === 'skater') this.nextSkate = rand(...SKATE_EVERY_S);
-    else this.nextClear = rand(...CLEAR_EVERY_S);
+    const make = ACTORS[kind];
+    if (!make || !this.sprites?.[make.sprite]) return false;
+    this.actor = new make(this, Math.random() < 0.5 ? 1 : -1);
+    if (this.actor.clears) this.nextClear = rand(...CLEAR_EVERY_S);
+    else this.nextSkate = rand(...SKATE_EVERY_S);
+    this.drawnAt = -1;
+    return true;
+  }
+
+  // Take snow off at x (the snowmobile's ruts, a skier's carving), thrown
+  // up as spray behind, going the other way to dir.
+  dig(x, amount, dir, power) {
+    const i = Math.floor(x / this.cell), s = this.s;
+    if (i < 0 || i >= this.cols) return;
+    let took = 0;
+    for (let k = -1; k <= 1; k++) {
+      const j = i + k;
+      if (j < 0 || j >= this.cols) continue;
+      const m = Math.min(this.h[j], amount * (k ? 0.5 : 1));
+      this.h[j] -= m;
+      took += m;
+    }
+    const n = Math.min(3, Math.round(took / (3 * s) + Math.random()));
+    for (let k = 0; k < n; k++) {
+      this.spray.push([x, this.surface(x) - 4 * s, -dir * rand(0.4, 1) * power * s, -rand(0.3, 1) * power * 0.8 * s, 1.1]);
+    }
+  }
+
+  // A burst of snow (a landing).
+  burst(x, n, power) {
+    const s = this.s, y = this.surface(x);
+    for (let k = 0; k < n; k++) this.spray.push([x + rand(-20, 20) * s, y - 3 * s, rand(-1, 1) * power * s, -rand(0.3, 1) * power * s, 1.2]);
   }
 
   // Clear the ground over [x0, x1], leaving a dusting; what it took, px².
@@ -409,17 +451,52 @@ export class Snow {
   }
 }
 
+// The visitors. Each is drawn from its sprite strip, facing right, flipped
+// to go left; x is where it is (the front, for the plow and the blower).
+
+// A frame of a sprite at (x, bottom y), its height `shown` (px at 1080),
+// flipped for dir -1, turned by angle (radians, about its bottom centre).
+function sprite(c, snow, name, frame, x, y, dir, angle = 0, squash = 1) {
+  const sp = snow.sprites[name], k = snow.s * sp.shown / sp.h;
+  const w = sp.w * k, h = sp.h * k, f = Math.floor(frame) % sp.frames;
+  c.save();
+  c.translate(x, y);
+  if (angle) c.rotate(angle);
+  c.scale(dir * squash, 1);
+  c.drawImage(sp.img, f * sp.w, 0, sp.w, sp.h, -w / 2, -h, w, h);
+  c.restore();
+  return w;
+}
+
+function width(snow, name) {
+  const sp = snow.sprites[name];
+  return sp.w * snow.s * sp.shown / sp.h;
+}
+
+// Gone off the far side?
+function past(snow, x, dir, margin) {
+  return (dir > 0 && x > snow.w + margin) || (dir < 0 && x < -margin);
+}
+
+// The slope under x (radians, clockwise), from the snow's surface.
+function slope(snow, x) {
+  const d = 24 * snow.s;
+  return Math.atan2(snow.surface(x + d) - snow.surface(x - d), 2 * d);   // the same lean either way
+}
+
 // The plow: a truck driving across, its blade pushing a growing mound ahead.
 class Plow {
+  static sprite = 'plow';
   constructor(snow, dir) {
     this.snow = snow;
     this.dir = dir;
-    this.len = 330 * snow.s;
-    this.x = dir > 0 ? -this.len : snow.w + this.len;     // the blade's edge
+    this.clears = true;
+    this.len = width(snow, 'plow');
+    this.x = dir > 0 ? -40 * snow.s : snow.w + 40 * snow.s;   // the blade's edge
     this.speed = snow.w / 7;
     this.pile = 0;
-    this.done = false;
     this.t = 0;
+    this.done = false;
   }
 
   update(dt) {
@@ -432,18 +509,15 @@ class Plow {
       sn.spray.push([this.x + this.dir * this.moundW() * 0.6, sn.ground - this.moundH(),
                      this.dir * rand(60, 200) * s, -rand(80, 260) * s, 1.2]);
     }
-    if ((this.dir > 0 && this.x > sn.w + this.moundW() + 20) || (this.dir < 0 && this.x < -this.moundW() - 20)) {
-      this.done = true;
-    }
+    if (past(sn, this.x, this.dir, this.moundW() + this.len + 20)) this.done = true;
   }
 
   moundH() { return Math.min(this.snow.cap * 0.9, 160 * this.snow.s, Math.sqrt(this.pile) * 0.45); }
   moundW() { return Math.min(300 * this.snow.s, Math.sqrt(this.pile) * 1.6 + 10 * this.snow.s); }
 
   draw(c) {
-    const sn = this.snow, s = sn.s, g = sn.ground, d = this.dir, x = this.x;
-    // The mound ahead of the blade.
-    if (this.pile > 1) {
+    const sn = this.snow, g = sn.ground, d = this.dir, x = this.x;
+    if (this.pile > 1) {                                     // the mound ahead of the blade
       const mh = this.moundH(), mw = this.moundW();
       c.beginPath();
       c.moveTo(x, g);
@@ -453,48 +527,20 @@ class Plow {
       c.fillStyle = '#f4f8ff';
       c.fill();
     }
-    c.save();
-    c.translate(x, g);
-    c.scale(d * s, s);                                       // drawn facing right, 1080p units
-    // Blade.
-    c.fillStyle = '#5b6470';
-    c.beginPath();
-    c.moveTo(0, 0); c.lineTo(-6, -88); c.lineTo(-26, -90); c.lineTo(-22, 0); c.closePath(); c.fill();
-    c.fillStyle = '#3d444d';
-    c.fillRect(-60, -46, 36, 12);                            // the arm
-    // Body and cab.
-    c.fillStyle = '#f2a900';
-    roundRect(c, -320, -110, 250, 78, 8);
-    roundRect(c, -150, -170, 90, 70, 10);
-    c.fillStyle = '#9fd3ff';
-    roundRect(c, -136, -158, 62, 40, 6);                     // window
-    c.fillStyle = '#d98f00';
-    c.fillRect(-320, -60, 250, 8);                           // stripe
-    // Wheels.
-    for (const wx of [-270, -115]) {
-      c.fillStyle = '#1f2328';
-      c.beginPath(); c.arc(wx, -26, 26, 0, TAU); c.fill();
-      c.fillStyle = '#8b939c';
-      c.beginPath(); c.arc(wx, -26, 10, 0, TAU); c.fill();
-    }
-    // The beacon, flashing.
-    const on = Math.floor(this.t * 4) % 2 === 0;
-    c.fillStyle = on ? '#ff8c1a' : '#8a4a10';
-    roundRect(c, -118, -188, 26, 18, 5);
-    if (on) {
-      c.fillStyle = 'rgba(255,150,40,0.25)';
-      c.beginPath(); c.arc(-105, -180, 36, 0, TAU); c.fill();
-    }
-    c.restore();
+    // Wheels turning, the beacon flashing (frames 0 and 2 have it on).
+    sprite(c, sn, 'plow', this.t * 6, x - d * this.len / 2, g + 2 * sn.s, d);
   }
 }
 
 // A man with a snow blower, walking across, throwing an arc of snow.
 class Blower {
+  static sprite = 'blower';
   constructor(snow, dir) {
     this.snow = snow;
     this.dir = dir;
-    this.x = dir > 0 ? -120 * snow.s : snow.w + 120 * snow.s;   // the blower's front
+    this.clears = true;
+    this.len = width(snow, 'blower');
+    this.x = dir > 0 ? -10 * snow.s : snow.w + 10 * snow.s;   // the blower's front
     this.speed = snow.w / 16;
     this.t = 0;
     this.done = false;
@@ -506,123 +552,128 @@ class Blower {
     const nx = this.x + this.dir * this.speed * dt;
     const took = sn.clear(this.x, nx + this.dir * 4 * s);
     this.x = nx;
-    // The chute throws snow up and back over his shoulder.
+    // Out of the chute (high on the blower), up and back over his shoulder.
     const n = Math.min(4, Math.round(took / (120 * s * s)));
+    const cx = this.x - this.dir * this.len * 0.2, cy = sn.ground - 0.55 * 205 * s;
     for (let k = 0; k < n; k++) {
-      sn.spray.push([this.x - this.dir * 30 * s, sn.ground - 70 * s,
-                     -this.dir * rand(140, 300) * s, -rand(260, 400) * s, 1.6]);
+      sn.spray.push([cx, cy, -this.dir * rand(140, 300) * s, -rand(260, 420) * s, 1.6]);
     }
-    if ((this.dir > 0 && this.x > sn.w + 160 * s) || (this.dir < 0 && this.x < -160 * s)) this.done = true;
+    if (past(sn, this.x, this.dir, this.len + 20)) this.done = true;
   }
 
   draw(c) {
-    const sn = this.snow, s = sn.s, g = sn.ground;
-    const step = Math.sin(this.t * 7);
-    c.save();
-    c.translate(this.x, g);
-    c.scale(this.dir * s, s);                              // facing right
-    // The blower.
-    c.fillStyle = '#c8202a';
-    roundRect(c, -46, -46, 50, 40, 6);
-    c.fillStyle = '#2a2d31';
-    c.fillRect(-8, -26, 14, 24);                           // the auger housing
-    c.beginPath(); c.arc(-30, -6, 8, 0, TAU); c.fill();      // the wheel
-    c.fillStyle = '#c8202a';
-    c.save(); c.translate(-30, -46); c.rotate(-0.5); c.fillRect(-6, -40, 12, 42); c.restore();   // the chute
-    c.strokeStyle = '#2a2d31'; c.lineWidth = 5;
-    c.beginPath(); c.moveTo(-44, -40); c.lineTo(-84, -96); c.stroke();                         // the handle
-    // The man: legs walking, a red coat, a hat.
-    c.strokeStyle = '#2b3a55'; c.lineWidth = 11; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(-100, -78); c.lineTo(-100 + 14 * step, -8); c.moveTo(-100, -78); c.lineTo(-100 - 14 * step, -8); c.stroke();
-    c.fillStyle = '#1d6e3a';
-    roundRect(c, -118, -150, 38, 78, 12);                 // coat
-    c.strokeStyle = '#1d6e3a'; c.lineWidth = 9;
-    c.beginPath(); c.moveTo(-96, -132); c.lineTo(-84, -98); c.stroke();                         // arm to the handle
-    c.fillStyle = '#f1c7a5';
-    c.beginPath(); c.arc(-99, -166, 14, 0, TAU); c.fill(); // face
-    c.fillStyle = '#c8202a';
-    c.beginPath(); c.arc(-99, -170, 15, Math.PI, TAU); c.fill();
-    c.fillStyle = '#ffffff';
-    c.beginPath(); c.arc(-99, -188, 5, 0, TAU); c.fill();  // the pom-pom
-    c.restore();
+    const sn = this.snow;
+    sprite(c, sn, 'blower', this.t * 9 * this.speed / (sn.w / 16), this.x - this.dir * this.len / 2, sn.ground + 2 * sn.s, this.dir);
   }
 }
 
-// A skater gliding along the top of the snow, now and then a spin or a jump.
-class Skater {
-  constructor(snow, dir) {
+// Riding the snow's surface: on it, or in the air off a crest (a skier, the
+// snowmobile, the skater's jump). y is the bottom; vy, px/s down.
+class Rider {
+  constructor(snow, dir, name, speed) {
     this.snow = snow;
     this.dir = dir;
-    this.x = dir > 0 ? -60 * snow.s : snow.w + 60 * snow.s;
-    this.speed = snow.w / 10;
+    this.name = name;
+    this.len = width(snow, name);
+    this.x = dir > 0 ? -this.len : snow.w + this.len;
+    this.speed = speed;
+    this.y = snow.surface(this.x);
+    this.vy = 0;
+    this.air = false;
+    this.angle = 0;
+    this.pop = 1;               // how hard it springs off a crest (skiers, the snowmobile: more)
     this.t = 0;
-    this.trick = Math.random() < 0.5 ? 'spin' : 'jump';
-    this.trickAt = rand(0.3, 0.7);
     this.done = false;
   }
 
-  update(dt) {
+  move(dt) {
+    const sn = this.snow;
     this.t += dt;
-    this.x += this.dir * this.speed * dt * (this.inTrick() && this.trick === 'spin' ? 0.15 : 1);
-    const s = this.snow.s;
-    if ((this.dir > 0 && this.x > this.snow.w + 80 * s) || (this.dir < 0 && this.x < -80 * s)) this.done = true;
+    this.x += this.dir * this.speed * dt;
+    const ground = sn.surface(this.x);
+    let landed = false;
+    if (this.air) {
+      this.vy += 1500 * sn.s * dt;                          // gravity
+      this.y += this.vy * dt;
+      if (this.y >= ground) { this.y = ground; this.air = false; landed = true; this.vy = 0; }
+    } else if (ground > this.y + 3 * sn.s && this.vy < -40 * sn.s) {
+      this.air = true;                                      // off a crest: flying
+      this.vy = Math.max(this.vy * this.pop, -900 * sn.s);
+      this.vy += 1500 * sn.s * dt;
+      this.y += this.vy * dt;
+    } else {
+      this.vy = (ground - this.y) / Math.max(dt, 1e-3);     // up and down with the snow
+      this.y = ground;
+    }
+    const want = this.air ? Math.atan2(this.vy, this.speed) * 0.6 * this.dir : slope(sn, this.x);
+    this.angle += (want - this.angle) * Math.min(1, dt * 10);
+    if (past(sn, this.x, this.dir, this.len + 20)) this.done = true;
+    return landed;
+  }
+}
+
+// The skater: glides on top of the drifts; a spin or a jump on the way.
+class Skater extends Rider {
+  static sprite = 'skater';
+  constructor(snow, dir) {
+    super(snow, dir, 'skater', snow.w / 10);
+    this.trick = Math.random() < 0.5 ? 'spin' : 'jump';
+    this.trickAt = rand(0.3, 0.7);
   }
 
-  progress() {
-    const w = this.snow.w;
-    return this.dir > 0 ? this.x / w : 1 - this.x / w;
-  }
+  progress() { return this.dir > 0 ? this.x / this.snow.w : 1 - this.x / this.snow.w; }
+  inTrick() { const p = this.progress(); return p > this.trickAt && p < this.trickAt + 0.08; }
 
-  inTrick() {
-    const p = this.progress();
-    return p > this.trickAt && p < this.trickAt + 0.08;
+  update(dt) {
+    const spinning = this.inTrick() && this.trick === 'spin';
+    const was = this.speed;
+    if (spinning) this.speed = was * 0.15;
+    this.move(dt);
+    this.speed = was;
+    if (this.inTrick() && this.trick === 'jump' && !this.air) { this.air = true; this.vy = -520 * this.snow.s; }
   }
 
   draw(c) {
-    const sn = this.snow, s = sn.s;
-    const y = sn.surface(this.x);
-    let lift = 0, turn = 1;
-    if (this.inTrick()) {
+    let squash = 1;
+    if (this.inTrick() && this.trick === 'spin') {
       const k = (this.progress() - this.trickAt) / 0.08;
-      if (this.trick === 'jump') lift = Math.sin(k * Math.PI) * 60;
-      else turn = Math.cos(k * TAU * 3);                  // three turns on the spot
+      squash = Math.cos(k * TAU * 3);                      // three turns on the spot
+      if (Math.abs(squash) < 0.12) squash = 0.12 * Math.sign(squash || 1);
     }
-    const glide = Math.sin(this.t * 3);
-    c.save();
-    c.translate(this.x, y - lift * s);
-    c.scale(this.dir * s * (Math.abs(turn) < 0.15 ? 0.15 * Math.sign(turn || 1) : turn), s);
-    c.lineCap = 'round';
-    // Skates.
-    c.strokeStyle = '#d0d6de'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(-12, -2); c.lineTo(14, -2); c.stroke();
-    // Legs: one gliding, one lifted behind.
-    c.strokeStyle = '#3a2f5a'; c.lineWidth = 9;
-    c.beginPath(); c.moveTo(0, -60); c.lineTo(2, -6);
-    c.moveTo(0, -60); c.lineTo(-30 - 6 * glide, -38 + 4 * glide); c.stroke();
-    // Body: a red sweater, a long green scarf flying behind.
-    c.fillStyle = '#d42a3a';
-    roundRect(c, -14, -122, 30, 64, 10);
-    c.strokeStyle = '#1f8a4c'; c.lineWidth = 7;
-    c.beginPath(); c.moveTo(4, -116); c.quadraticCurveTo(-24, -118 + 6 * glide, -46, -106 + 10 * glide); c.stroke();
-    // Arms out.
-    c.strokeStyle = '#d42a3a'; c.lineWidth = 8;
-    c.beginPath(); c.moveTo(0, -110); c.lineTo(34, -98 - 6 * glide); c.moveTo(0, -110); c.lineTo(-30, -96 + 6 * glide); c.stroke();
-    // Head and hat.
-    c.fillStyle = '#f1c7a5';
-    c.beginPath(); c.arc(2, -136, 13, 0, TAU); c.fill();
-    c.fillStyle = '#1f8a4c';
-    c.beginPath(); c.arc(2, -140, 14, Math.PI, TAU); c.fill();
-    c.restore();
+    sprite(c, this.snow, 'skater', this.t * 7, this.x, this.y + 2 * this.snow.s, this.dir, this.angle * 0.5, squash);
   }
 }
 
-function roundRect(c, x, y, w, h, r) {
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
-  c.fill();
+// A cross-country skier: kick and glide along the top of the drifts.
+class CrossCountry extends Rider {
+  static sprite = 'xc';
+  constructor(snow, dir) { super(snow, dir, 'xc', snow.w / 13); }
+  update(dt) { this.move(dt); }
+  draw(c) { sprite(c, this.snow, 'xc', this.t * 8, this.x, this.y + 3 * this.snow.s, this.dir, this.angle); }
 }
+
+// A downhill skier: fast, tucked, flying off the crests of the drifts,
+// carving the snow and landing in a burst of it.
+class Downhill extends Rider {
+  static sprite = 'downhill';
+  constructor(snow, dir) { super(snow, dir, 'downhill', snow.w / 3.2); this.pop = 2.4; }
+  update(dt) {
+    if (this.move(dt)) this.snow.burst(this.x, 14, 260);
+    else if (!this.air && Math.random() < dt * 30) this.snow.dig(this.x - this.dir * this.len * 0.3, 0.6 * this.snow.s, this.dir, 220);
+  }
+  draw(c) { sprite(c, this.snow, 'downhill', this.t * 5, this.x, this.y + 2 * this.snow.s, this.dir, this.angle); }
+}
+
+// A snowmobile: tears across, jumps off the drifts, digs ruts and throws a
+// rooster tail of snow off its track.
+class Sled extends Rider {
+  static sprite = 'sled';
+  constructor(snow, dir) { super(snow, dir, 'sled', snow.w / 3.6); this.pop = 2.8; }
+  update(dt) {
+    if (this.move(dt)) this.snow.burst(this.x, 20, 300);
+    else if (Math.random() < dt * 45) this.snow.dig(this.x - this.dir * this.len * 0.3, 1.4 * this.snow.s, this.dir, 420);
+  }
+  draw(c) { sprite(c, this.snow, 'sled', this.t * 10, this.x, this.y + 4 * this.snow.s, this.dir, this.angle); }
+}
+
+const ACTORS = { plow: Plow, blower: Blower, skater: Skater, xc: CrossCountry, downhill: Downhill, sled: Sled };

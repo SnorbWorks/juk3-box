@@ -74,7 +74,7 @@ A module's block is **declarative**: markup and style files plus data off the bu
 
 An effect drawn over the whole screen: over the page, under popups, never in the way of a touch. Like blocks, it's the engine's own code that draws it (`engine/js/effects.js`); a module only asks for it.
 
-- **Asking.** The manifest names the effects it may use: `"screen": {"effects": ["snow"]}`. The install review shows each one. Effects there are now: `snow` (snow falling with gravity and the wind, drifting along the bottom of the picture until a snow plow or a man with a snow blower clears it; now and then a skater goes by on top).
+- **Asking.** The manifest names the effects it may use: `"screen": {"effects": ["snow"]}`. The install review shows each one. Effects there are now: `snow` (snow falling with gravity and the wind, drifting along the bottom of the picture until a snow plow or a man with a snow blower clears it; between times a skater, a cross-country skier, a downhill skier or a snowmobile goes by on top, the last two jumping off the drifts and tearing up the snow). The characters are sprite strips in `services/jb_ui/engine/snow/`, drawn with Google's Gemini image model; `tools/snow-art/` has the prompts, `generate.py` (the key in `~/.config/gemini/key`) and `cut.py` (magenta keyed out, frames lined up).
 - **Turning it on.** A retained message on `jukebox/<id>/screen/effect`, or `{"v": 1, "effect": null}` to turn it off. When it's on and off (a season, the weather, the owner's own setting) is the module's business. Snow's message (each knob optional; out of range is held to the range):
 
   ```json
