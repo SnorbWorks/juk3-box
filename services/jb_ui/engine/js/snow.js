@@ -42,6 +42,8 @@
 const TAU = Math.PI * 2;
 const CELL = 6;                 // ground column width, px (at 1080 high)
 const CAP = 0.11;               // the snow at most this much of the height, at depth 5
+const DEEP_CAP = 0.5;           // ... and at depth 10: half the screen (owner: "to even cover like 1/2 the screen")
+const FULL_FOR_S = 8 * 60;      // past depth 5 the plow comes by itself only once it's sat full this long
 const FILL_S = 14 * 60;         // to fill to the cap, at the usual amount, seconds
 const REPOSE = 0.4;             // the steepest slope snow holds
 const FLAKES = 120;             // flakes on a 1920x1080 screen at density 5
@@ -83,7 +85,8 @@ export class Snow {
     this.s = h / 1080;
     this.cell = Math.max(3, Math.round(CELL * this.s));
     this.cols = Math.ceil(w / this.cell) + 1;
-    this.cap = CAP * h * this.tune.depth / 5;
+    const d = this.tune.depth;
+    this.cap = h * (d <= 5 ? CAP * d / 5 : CAP + (DEEP_CAP - CAP) * (d - 5) / 5);
     // The ground's own canvas: the strip from stripTop to the bottom.
     this.stripTop = Math.max(0, Math.floor(this.ground - this.cap * 1.25 - ROOM * this.s));
     if (this.gctx) {
@@ -251,11 +254,29 @@ export class Snow {
     this.nextClear -= dt;
     this.nextSkate -= dt;
     const deep = this.depth();
-    if ((this.nextClear <= 0 && deep > 0.2 * this.cap) || deep > 0.8 * this.cap) {
+    // Up to depth 5 the plow or the blower comes every so often; deeper, the
+    // snow is left to pile up, cleared when someone comes (wake) or once
+    // it has sat full a long while.
+    const piling = this.tune.depth > 5;
+    this.fullFor = piling && deep > 0.85 * this.cap ? (this.fullFor || 0) + dt : 0;
+    if (piling ? this.fullFor > FULL_FOR_S
+               : (this.nextClear <= 0 && deep > 0.2 * this.cap) || deep > 0.8 * this.cap) {
       this.start(Math.random() < 0.5 ? 'plow' : 'blower');
     } else if (this.nextSkate <= 0 && (deep > 0.12 * this.cap || this.cap === 0)) {   // no snow: on the bottom
       this.start('skater');
     }
+  }
+
+  // Someone came to the jukebox after a quiet spell (effects.js: the knob
+  // or the keypad): if the snow is deep, the plow or the blower comes now,
+  // in a hurry. True when one did.
+  wake() {
+    const deep = this.depth();
+    if (this.cap === 0 || deep < Math.max(0.3 * this.cap, 0.08 * this.hgt)) return false;
+    if (this.actor && !(this.actor instanceof Skater)) return false;   // already on its way
+    this.start(Math.random() < 0.5 ? 'plow' : 'blower');
+    this.actor.speed *= 1.7;
+    return true;
   }
 
   // Start one now (also for a test, or the owner's preview).
@@ -416,7 +437,7 @@ class Plow {
     }
   }
 
-  moundH() { return Math.min(this.snow.cap * 0.9, 70 * this.snow.s, Math.sqrt(this.pile) * 0.45); }
+  moundH() { return Math.min(this.snow.cap * 0.9, 160 * this.snow.s, Math.sqrt(this.pile) * 0.45); }
   moundW() { return Math.min(300 * this.snow.s, Math.sqrt(this.pile) * 1.6 + 10 * this.snow.s); }
 
   draw(c) {

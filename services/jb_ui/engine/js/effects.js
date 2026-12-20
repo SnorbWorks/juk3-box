@@ -22,6 +22,7 @@ const FPS = 30;
 // for the browser to hand to the GPU every frame (at full size the snow cost
 // the cabinet's kiosk about 35% of a core).
 const SKY_SCALE = 0.5;
+const IDLE_MS = 60000;          // quiet this long, then a touch calls the plow (deep snow)
 const ALIVE_MS = 20000;         // a heartbeat older than this: the module's gone
 const CHECK_MS = 5000;
 const GROUND_EVERY_MS = 3000;   // the picture area's bottom, looked up again
@@ -56,6 +57,15 @@ export function initEffects(allowed) {
     store.watch(canvas, `topic:${beat}`, msg => { if (msg) beats.set(id, Date.now()); if (!running) update(); });
   }
   store.watch(canvas, 'display', () => update());
+  // The first knob turn or keypad press after a quiet minute: deep snow
+  // gets cleared for whoever's there.
+  let lastActivity = Date.now();
+  store.watch(canvas, 'activity', at => {
+    if (!at) return;
+    const quiet = at - lastActivity;
+    lastActivity = at;
+    if (running && quiet > IDLE_MS) snow.wake();
+  });
   addEventListener('resize', () => { if (snow) size(); });
   setInterval(update, CHECK_MS);
 }

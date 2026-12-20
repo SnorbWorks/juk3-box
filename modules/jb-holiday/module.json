@@ -3,7 +3,7 @@
   "id": "jb-holiday",
   "name": "Holiday Lights",
   "description": "Christmas and winter holiday light shows for the cabinet, and snow on the screen. String Lights, Snowfall, Candy Cane and Fireplace & Tree play for holiday songs (Christmas songs, by their tags or titles); a Holiday idle look plays when nothing is. In the Christmas season (the day after Thanksgiving to New Year's Day) snow falls on the screen and drifts along the bottom, until a snow plow or a man with a snow blower clears it; now and then a skater goes by. Other songs keep their usual shows, and it can stay installed all year.",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "roles": [
     "service"
   ],
@@ -105,9 +105,9 @@
       "label": "How deep it piles up",
       "ends": [
         "Doesn't pile up",
-        "Deep drifts"
+        "Half the screen"
       ],
-      "help": "At 0 nothing piles up, so no plow or snow blower comes by."
+      "help": "At 0 nothing piles up, so no plow or snow blower comes by. Up to the middle, the plow or the snow blower clears it every so often. Past the middle it keeps piling up (at the top, until it covers half the screen) and it's cleared when someone turns the knob or presses a key after a quiet minute, or once it has sat full a while."
     },
     "follow-weather": {
       "type": "toggle",
