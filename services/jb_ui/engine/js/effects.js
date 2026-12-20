@@ -34,6 +34,7 @@ let running = false;
 let last = 0;
 let groundAt = 0;
 const wanted = new Map();       // module id -> its effect message
+let shownHaze = 0;
 const beats = new Map();        // module id -> when its heartbeat was last heard
 
 export function initEffects(allowed) {
@@ -79,6 +80,8 @@ function update() {
     if (running) {
       running = false;
       layer.hidden = true;
+      layer.style.backgroundColor = '';
+      shownHaze = 0;
       snow.drawnAt = -1;          // draw it all again when it comes back
       snow.prev = null;
     }
@@ -125,4 +128,11 @@ function frame(now) {
   }
   snow.step(dt);
   snow.draw();
+  // A blizzard whitens the air: the layer's own colour, so the flakes
+  // still erase only where they were.
+  const haze = Math.round(snow.haze() * 100) / 100;
+  if (haze !== shownHaze) {
+    shownHaze = haze;
+    layer.style.backgroundColor = haze ? `rgba(235,242,255,${haze})` : '';
+  }
 }

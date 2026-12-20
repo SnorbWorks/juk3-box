@@ -11,7 +11,12 @@
 // The owner's knobs (setTune, from the module's settings): density 1-10
 // (how much snow), speed 1-10 (how fast it falls), size small / mixed /
 // big, wind 0-10, depth 0-10 (how deep it can pile up; 0: it doesn't).
-// 5, mixed, 3, 5 are the usual.
+// 5, mixed, 3, 5 are the usual. The top of each is a real blizzard
+// (owner: "id like the blizzard to REALLY be a blizzard"): density 10 is
+// about 13 times the flakes, speed 10 nearly 4 times as fast, wind past 3
+// blows steadily one way with gusts on top; fast flakes are drawn as
+// streaks, and heavy snow brings a white haze that thickens in the gusts
+// (haze(), for the caller's layer).
 //
 // Cheap to draw (measured on the Pi 5): with a second canvas for the ground
 // (a strip along the bottom, from stripTop down), the sky erases only where
@@ -43,6 +48,8 @@ const FLAKES = 120;             // flakes on a 1920x1080 screen at density 5
 const AMOUNTS = { light: 3, normal: 5, heavy: 8 };          // the older "amount" words, as densities
 const SIZES = { small: [1.0, 2.2], mixed: [1.3, 4.8], big: [3.0, 6.0] };   // flake radius, px at 1080
 const TUNE = { density: 5, speed: 5, size: 'mixed', wind: 3, depth: 5 };
+const STREAK = 150;             // faster than this (px/s at 1080), a flake is drawn as a streak
+const FULL_CLEAR = 450;         // more flakes than this: erase the whole sky, it's cheaper
 const CLEAR_EVERY_S = [9 * 60, 20 * 60];
 const SKATE_EVERY_S = [3 * 60, 8 * 60];
 const ROOM = 260;               // over the snow, for the plow, the spray, a skater's jump (px at 1080)
@@ -58,6 +65,7 @@ export class Snow {
     this.prev = null;             // where the flakes were drawn: x, y, r for each
     this.t = 0;
     this.tune = { ...TUNE };
+    this.windDir = Math.random() < 0.5 ? -1 : 1;   // which way a strong wind blows
     this.flakes = [];
     this.spray = [];            // snow thrown by the blower or the plow: [x, y, vx, vy, life]
     this.actor = null;          // the plow, the blower or the skater going by
@@ -122,7 +130,7 @@ export class Snow {
   }
 
   fill() {
-    const n = Math.round(FLAKES * (this.tune.density / 5) ** 1.4 * (this.w * this.hgt) / (1920 * 1080));
+    const n = Math.round(FLAKES * 2 ** ((this.tune.density - 5) * 0.75) * (this.w * this.hgt) / (1920 * 1080));
     if (n === this.flakes.length) return;
     while (this.flakes.length < n) this.flakes.push(this.flake(true));
     this.flakes.length = n;
@@ -133,16 +141,30 @@ export class Snow {
     const z = [0.45, 0.7, 1][Math.floor(Math.random() * 3)];
     const r = this.radius(z);
     return { x: rand(-0.05, 1.05) * this.w, y: anywhere ? rand(0, this.ground) : rand(-40, -5) * this.s,
-             r, z, vy: 0, ph: rand(0, TAU), sw: rand(0.6, 1.6) };
+             r, z, vx: 0, vy: 0, ph: rand(0, TAU), sw: rand(0.6, 1.6) };
   }
 
   radius(z) {
     return rand(...SIZES[this.tune.size]) * this.s * z;
   }
 
+  // The wind now: gusts swinging both ways; past 3, a steady blow one way too.
   wind() {
-    const t = this.t;
-    return this.tune.wind / 3 * (0.45 * Math.sin(t / 23) + 0.25 * Math.sin(t / 7.3 + 1.3) + 0.15 * Math.sin(t / 2.1 + 4));
+    const t = this.t, k = this.tune.wind;
+    const gusts = 0.45 * Math.sin(t / 23) + 0.25 * Math.sin(t / 7.3 + 1.3) + 0.15 * Math.sin(t / 2.1 + 4);
+    const steady = Math.max(0, (k - 3) / 7) ** 1.5 * 6;
+    return k / 3 * gusts + this.windDir * steady * (1 + 0.35 * Math.sin(t / 3.1) * Math.sin(t / 1.7));
+  }
+
+  fall() {
+    const v = this.tune.speed;
+    return v <= 5 ? 0.4 + 0.12 * v : 1 + (v - 5) * 0.55;   // 1 at 5, 3.75 at 10
+  }
+
+  // How white the air is (0 to about 0.3): heavy snow, more in the gusts.
+  haze() {
+    const d = Math.max(0, (this.tune.density - 6) / 4), w = Math.abs(this.wind());
+    return d * (0.08 + Math.min(0.22, w * 0.03));
   }
 
   surface(x) {
@@ -159,14 +181,16 @@ export class Snow {
   step(dt) {
     dt = Math.min(dt, 0.1);
     this.t += dt;
-    const s = this.s, wind = this.wind(), fall = 0.4 + 0.12 * this.tune.speed;   // speed 5: 1
+    const s = this.s, wind = this.wind(), fall = this.fall();
     // How much a landing flake adds, so the ground fills to the cap in about FILL_S.
     const landings = this.flakes.length * 70 * s * fall / Math.max(1, this.ground);   // a second, roughly
-    const add = this.cap / FILL_S * this.cols / Math.max(1, landings) * (5 / this.tune.density) ** 0.3;
+    // (more snow fills faster: about 14 minutes at 5, 6 at 10, an hour at 1)
+    const add = this.cap / FILL_S * this.cols / Math.max(1, landings) * (this.tune.density / 5) ** 1.2;
     for (const f of this.flakes) {
       const term = (32 + 16 * f.r / s) * s * f.z * fall;   // terminal speed, px/s
       f.vy += (term - f.vy) * Math.min(1, dt * 2.2);        // gravity against the air
-      f.x += (wind * 55 * s * f.z + Math.sin(this.t * f.sw + f.ph) * 14 * s) * dt;
+      f.vx = wind * 55 * s * f.z + Math.sin(this.t * f.sw + f.ph) * 14 * s;
+      f.x += f.vx * dt;
       f.y += f.vy * dt;
       if (f.x < -0.08 * this.w) f.x += 1.16 * this.w;
       else if (f.x > 1.08 * this.w) f.x -= 1.16 * this.w;
@@ -208,7 +232,7 @@ export class Snow {
     for (let i = n - 2; i >= 0; i--) slide(i);
     // The wind carries a little downwind; each column gives once (from the
     // downwind end back), so it doesn't comb the surface.
-    const blow = Math.abs(wind) * 0.0013 * dt * 60;
+    const blow = Math.min(1.5, Math.abs(wind)) * 0.0013 * dt * 60;   // a gale still only drifts it
     if (blow > 0) {
       if (wind > 0) for (let i = n - 2; i >= 0; i--) { const m = h[i] * blow; h[i] -= m; h[i + 1] += m; }
       else for (let i = 1; i < n; i++) { const m = h[i] * blow; h[i] -= m; h[i - 1] += m; }
@@ -260,6 +284,8 @@ export class Snow {
   draw() {
     if (!this.gctx) {
       this.ctx.clearRect(0, 0, this.w, this.hgt);
+      const haze = this.haze();
+      if (haze > 0.005) { this.ctx.fillStyle = `rgba(235,242,255,${haze})`; this.ctx.fillRect(0, 0, this.w, this.hgt); }
       this.drawFlakes();
       this.drawStrip(this.ctx);
       return;
@@ -279,29 +305,45 @@ export class Snow {
 
   // The flakes, far ones first; where each went, kept to erase next time.
   drawFlakes() {
-    const c = this.ctx, n = this.flakes.length;
-    const prev = this.prev && this.prev.length === n * 3 ? this.prev : new Float32Array(n * 3);
+    const c = this.ctx, n = this.flakes.length, streak = (STREAK * this.s) ** 2;
+    const prev = this.prev && this.prev.length === n * 5 ? this.prev : new Float32Array(n * 5);
+    c.lineCap = 'round';
     for (const [z, alpha] of [[0.45, 0.45], [0.7, 0.7], [1, 0.95]]) {
-      c.beginPath();
+      const dots = new Path2D(), lines = new Path2D();
+      let width = 0, nl = 0;
       for (let i = 0; i < n; i++) {
         const f = this.flakes[i];
         if (f.z !== z) continue;
-        c.moveTo(f.x + f.r, f.y);
-        c.arc(f.x, f.y, f.r, 0, TAU);
-        prev[i * 3] = f.x; prev[i * 3 + 1] = f.y; prev[i * 3 + 2] = f.r;
+        let x2 = f.x, y2 = f.y;
+        if (f.vx * f.vx + f.vy * f.vy > streak) {        // fast: a streak back along its path
+          x2 = f.x - f.vx * 0.04; y2 = f.y - f.vy * 0.04;
+          lines.moveTo(f.x, f.y); lines.lineTo(x2, y2);
+          width += f.r; nl++;
+        } else {
+          dots.moveTo(f.x + f.r, f.y);
+          dots.arc(f.x, f.y, f.r, 0, TAU);
+        }
+        const o = i * 5;
+        prev[o] = f.x; prev[o + 1] = f.y; prev[o + 2] = x2; prev[o + 3] = y2; prev[o + 4] = f.r;
       }
       c.fillStyle = `rgba(255,255,255,${alpha})`;
-      c.fill();
+      c.fill(dots);
+      if (nl) {                                          // thinner and fainter than a flake: blowing snow
+        c.strokeStyle = `rgba(255,255,255,${alpha * 0.65})`;
+        c.lineWidth = Math.max(0.8 * this.s, 0.9 * width / nl);
+        c.stroke(lines);
+      }
     }
     this.prev = prev;
   }
 
   eraseFlakes() {
     const c = this.ctx, p = this.prev;
-    if (!p) { c.clearRect(0, 0, this.w, this.hgt); return; }
-    for (let i = 0; i < p.length; i += 3) {
-      const r = p[i + 2] + 3;          // and its soft edge, at half size too
-      c.clearRect(p[i] - r, p[i + 1] - r, 2 * r, 2 * r);
+    if (!p || p.length > FULL_CLEAR * 5) { c.clearRect(0, 0, this.w, this.hgt); return; }
+    for (let i = 0; i < p.length; i += 5) {
+      const r = p[i + 4] + 3;          // and its soft edge, at half size too
+      const x0 = Math.min(p[i], p[i + 2]), y0 = Math.min(p[i + 1], p[i + 3]);
+      c.clearRect(x0 - r, y0 - r, Math.abs(p[i] - p[i + 2]) + 2 * r, Math.abs(p[i + 1] - p[i + 3]) + 2 * r);
     }
   }
 
