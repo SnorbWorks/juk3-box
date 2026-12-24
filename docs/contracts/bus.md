@@ -65,17 +65,17 @@ What the reference build actually publishes, as of this version. Retained = R.
 | `jb-core/notice`, `rejected`, `skipped` | event | messages for the screen |
 | `jb-core/pick-problem` | event | a pick that didn't play, from the pick doctor (`services/jb_core/pick_doctor.py`): `title`, `artist`, `problem` (`no_controls`, `wrong_app` (the phone is presenting another app, e.g. Messages, instead of Music; also sent as a `note` when the phone connects like that), `no_answer`, `not_found`, `no_start`, `muted`, `no_sound`, `stuck` (picks failing one after another: shuffle is turned off and the queue stops), or `retrying` while the source heals it), `headline`, `advice`, `retry` (the song waits at the front of the queue for the phone to come back) |
 | `jb-core/pick-log` | R state | `problems`: the last 20 pick problems, newest first, each with `at` (epoch seconds); the admin dashboard shows them |
-| `jb-core/cmd` | command | `select` (`track`), `select_album`, `shuffle_on`, `shuffle_off`, `power`, `use_source` (`id`: give the jukebox to that phone, connecting a Bluetooth one), `decline_source` (not now, for the offer), `skip` (`by`: `"phone"`, the Helper app's Skip: plays what's next or stops, as Reset held; ignored when nothing plays or the power menu is open) |
+| `jb-core/cmd` | command | `select` (`track`), `select_album` (thumbs-down songs are left out), `shuffle_on` (draws no thumbs-down song), `shuffle_off`, `power`, `use_source` (`id`: give the jukebox to that phone, connecting a Bluetooth one), `decline_source` (not now, for the offer), `skip` (`by`: `"phone"`, the Helper app's Skip, or `"thumbs-down"`, the Now Playing card's Thumbs down: plays what's next or stops, as Reset held; ignored when nothing plays or the power menu is open) |
 | `jb-audio/state` | R state | `volume` 0..1, `muted` |
 | `jb-audio/cmd` | command | `volume_delta`, `mute`, `unmute`, `toggle_mute` |
 | `jb-display/state` | R state | `inset` (top, right, bottom, left px; the kiosk page fits itself inside them), `rotation`, `sleep_minutes`, `asleep`, `guide`, `output`, `limits`, `sway` |
 | `jb-display/cmd` | command | `inset` (`side` + `px`, or `inset`), `inset_reset`, `rotation` (`degrees`), `sleep` (`minutes`), `wake`, `guide` (`on`) |
 | `jb-library/drives-in` | R state | `drives`: the USB drives plugged in that have songs (`id`, `label`, `song_count`), for the cabinet's Sources |
-| `jb-library/tracks` | R state | `tracks`: title, artist, album, year, length, cover, added_at, last_played_at |
+| `jb-library/tracks` | R state | `tracks`: title, artist, album, year, length, cover, added_at, last_played_at, `favorite` (thumbs up), `thumbs_down` |
 | `jb-library/playlists` | R state | `playlists`: name, titles |
 | `jb-library/albums` | R state | `albums` |
 | `jb-library/catalog-plays` | R state | Apple Music songs played here for 30 s or more ([apple-music.md](apple-music.md)): `v`, `tracks` (title, artist, album, genre, artwork_url, item_path `helper:<device>/catalog:<id>`, duration_ms, play_count, last_played_at, `catalog: true`), newest first, at most 200. For Recents and Most Played only: they are never in `tracks` (the song list, New, Shuffle) |
-| `jb-library/cmd` | command | `favorite` (`title`) |
+| `jb-library/cmd` | command | `thumbs` (`title`, `artist`, `value`: `"up"`, `"down"` or `null` to clear; a song has one or the other); `favorite` (`title`, `value` true/false) still works and means thumbs up |
 | `jb-source-phone/connected` | R state | `connected`, `name`, `mac`, `app` (the app the phone presents: "Music", "Messages"...), `browsable` (its song list is offered), `controls: false` when connected for audio only |
 | `jb-source-phone/sync` | R state | where the phone's song list stands: `state` (`none`, `connecting`, `syncing`, `ready`, `failed`, `wrong_app`), `name`. jb-core holds the phone's songs while it's `connecting`, `syncing` or `wrong_app` and plays them when it's `ready`; the screen shows "Connecting and updating library" meanwhile |
 | `jb-source-phone/now-playing` | state | `title`, `artist`, `album`, `status`, `position`, `duration` |

@@ -91,18 +91,27 @@ def test_songs_added_after_the_first_sync_are_stamped(db):
     assert added(db)["Dreams"] == 200.0  # a resync doesn't make it new again
 
 
-def favorites(db):
-    return db.execute("SELECT title, dup, favorite FROM tracks ORDER BY title, dup").fetchall()
+def thumbs(db):
+    return db.execute("SELECT title, dup, favorite, disliked FROM tracks ORDER BY title, dup").fetchall()
 
 
-def test_favorite_marks_the_copy_whose_artist_matches(db):
+def test_thumbs_mark_the_copy_whose_artist_matches(db):
     lib.upsert_tracks(db, MAC, crawl("Animal", "Animal", "Dreams"))
     db.execute("UPDATE tracks SET artist = 'KATSEYE' WHERE title = 'Animal' AND dup = 1")
-    assert lib.set_favorite(db, "Animal", "katseye", True) == 1
-    assert favorites(db) == [("Animal", 0, 0), ("Animal", 1, 1), ("Dreams", 0, 0)]
-    lib.set_favorite(db, "Dreams", None, True)   # no artist known: every copy
-    lib.set_favorite(db, "Animal", "KATSEYE", False)
-    assert favorites(db) == [("Animal", 0, 0), ("Animal", 1, 0), ("Dreams", 0, 1)]
+    assert lib.set_thumbs(db, "Animal", "katseye", "up") == 1
+    assert thumbs(db) == [("Animal", 0, 0, 0), ("Animal", 1, 1, 0), ("Dreams", 0, 0, 0)]
+    lib.set_thumbs(db, "Dreams", None, "down")   # no artist known: every copy
+    lib.set_thumbs(db, "Animal", "KATSEYE", None)
+    assert thumbs(db) == [("Animal", 0, 0, 0), ("Animal", 1, 0, 0), ("Dreams", 0, 0, 1)]
+
+
+def test_a_song_is_thumbs_up_or_thumbs_down_not_both(db):
+    lib.upsert_tracks(db, MAC, crawl("Dreams"))
+    lib.set_thumbs(db, "Dreams", None, "up")
+    lib.set_thumbs(db, "Dreams", None, "down")
+    assert thumbs(db) == [("Dreams", 0, 0, 1)]
+    lib.set_thumbs(db, "Dreams", None, "up")
+    assert thumbs(db) == [("Dreams", 0, 1, 0)]
 
 
 # -- deep crawl storage (jb-crawl results) ---------------------------------

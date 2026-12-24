@@ -261,32 +261,47 @@ function toggleShuffle() {
   }
 }
 
-// The Now Playing overlay: the song large, over everything, with Favorite
-// and Close. The knob stays inside it until it closes.
+// The Now Playing overlay: the song large, over everything, with Thumbs up,
+// Thumbs down and Close. The knob stays inside it until it closes. Thumbs up
+// is the "favorite" stop (its name from before thumbs, so older themes keep
+// working). A thumbs down keeps the song out of shuffle and albums, and skips
+// it now; pressing a lit thumb again clears it. Only library songs have them.
 function openNowPlaying() {
   const returnTo = currentStopKey();
   const render = () => {
     const d = nowPlayingData();
-    const fav = !!playingLibraryTrack()?.favorite;
+    const t = playingLibraryTrack();
+    const up = !!t?.favorite, down = !!t?.thumbs_down;
     updatePopup('now-playing', {
       ...d,
       title: 'Now Playing',
       song: d.title || '',
       cover: sized(d.cover, 800),
-      favorite: fav,
-      favoriteLabel: fav ? 'Favorite' : 'Add to Favorites',
+      rateable: !!(d.title && t),
+      favorite: up,
+      favoriteLabel: 'Thumbs up',
       favoriteIcon: theme.icons.favorite,
+      thumbsDown: down,
+      thumbsDownLabel: 'Thumbs down',
+      thumbsDownIcon: theme.icons['thumbs-down'],
       closeIcon: theme.icons.close,
     }, { '--jb-progress': d.progress.toFixed(4) });
-    document.querySelector('.jb-npo-favorite')?.toggleAttribute('data-on', fav);
+    document.querySelector('.jb-npo-favorite')?.toggleAttribute('data-on', up);
+    document.querySelector('.jb-npo-thumbs-down')?.toggleAttribute('data-on', down);
+  };
+  const thumbs = value => {
+    const t = playingLibraryTrack();
+    if (!t) return null;
+    const now = value === 'up' ? t.favorite : t.thumbs_down;
+    publish('jukebox/jb-library/cmd', { action: 'thumbs', title: t.title, artist: t.artist, value: now ? null : value });
+    return !now;
   };
   const timer = setInterval(() => popupOpen() === 'now-playing' && render(), OVERLAY_TICK_MS);
   openPopup('now-playing', { title: 'Now Playing' }, {
     stops: {
-      favorite: () => {
-        const t = playingLibraryTrack();
-        if (!t) return;
-        publish('jukebox/jb-library/cmd', { action: 'favorite', title: t.title, artist: t.artist, value: !t.favorite });
+      favorite: () => thumbs('up'),
+      'thumbs-down': () => {
+        if (thumbs('down')) publish('jukebox/jb-core/cmd', { action: 'skip', by: 'thumbs-down' });
       },
       close: () => closePopup('now-playing'),
     },

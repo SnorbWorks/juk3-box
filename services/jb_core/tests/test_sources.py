@@ -93,3 +93,41 @@ def test_shuffle_switches_lists_and_off_goes_back_to_the_library():
     q.shuffle_on()                                     # no list: whole library
     assert all(t in q.library_tracks for t in q.shuffle_buffer)
     assert q.shuffle_from is None
+
+
+def _down(track):
+    return {**track, "thumbs_down": True}
+
+
+def test_shuffle_leaves_out_thumbs_down_songs():
+    q = Queue()
+    keep, skip = _drive("Keep"), _drive("Skip")
+    q.library_tracks = [keep, _down(skip)]
+    q.shuffle_on()
+    assert q.shuffle_buffer and all(t is keep for t in q.shuffle_buffer)
+    q.shuffle_on([keep, skip], key="a", source="A")   # the song board's copy has no mark
+    assert all(t is keep for t in q.shuffle_buffer)
+
+
+def test_a_thumbs_down_takes_the_song_out_of_shuffle_and_albums_but_not_a_pick():
+    q = Queue()
+    a, b = _drive("A"), _drive("B")
+    q.library_tracks = [a, b]
+    q.shuffle_on()
+    q.manual = [{**b, "via": "album"}, dict(b)]
+    q.library_tracks = [a, _down(b)]
+    assert q.drop_thumbs_down()
+    assert q.manual == [b]                            # picked on purpose: still plays
+    assert all(t["title"] == "A" for t in q.shuffle_buffer)
+    assert len(q.shuffle_buffer) == 20
+    assert not q.drop_thumbs_down()                   # nothing more to drop
+
+
+def test_thumbs_down_matches_the_artist_when_the_song_has_one():
+    q = Queue()
+    q.library_tracks = [{"title": "Animal", "artist": "KATSEYE", "thumbs_down": True},
+                        {"title": "Animal", "artist": "Maroon 5"}]
+    assert q.thumbs_down({"title": "Animal", "artist": "katseye"})
+    assert not q.thumbs_down({"title": "Animal", "artist": "Maroon 5"})
+    assert q.thumbs_down({"title": "Animal"})          # no artist: any copy
+    assert not q.thumbs_down(None)

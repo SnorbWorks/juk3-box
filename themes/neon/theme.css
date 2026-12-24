@@ -868,6 +868,8 @@ jb-collection[data-type="browse"] { display: grid; grid-template-columns: repeat
 .jb-npo-button[data-pressed] { transform: scale(0.96); }
 .jb-npo-favorite[data-on] { background: linear-gradient(90deg, #e2386d, #b0349b); box-shadow: inset 0 0 0 1px rgba(255, 170, 200, 0.7), 0 0 2.4vh rgba(226, 56, 109, 0.5); }
 .jb-npo-favorite[data-on] svg { fill: currentColor; }
+.jb-npo-thumbs-down[data-on] { background: linear-gradient(90deg, #5b6378, #3d4256); box-shadow: inset 0 0 0 1px rgba(200, 210, 235, 0.6), 0 0 2.4vh rgba(120, 130, 160, 0.45); }
+.jb-npo-thumbs-down[data-on] svg { fill: currentColor; }
 /* Nothing playing: no cover, so the text centers. */
 .jb-npo-cover[hidden] + .jb-npo-info { text-align: center; }
 .jb-npo-cover[hidden] + .jb-npo-info .jb-npo-actions { justify-content: center; }

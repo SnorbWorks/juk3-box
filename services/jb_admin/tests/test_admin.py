@@ -467,6 +467,27 @@ def test_library_names_come_from_the_bus_snapshots(tmp_path):
     run(tmp_path, check)
 
 
+def test_thumbs_down_page_lists_and_clears(tmp_path):
+    async def check(c, admin):
+        assert (await (await c.get("/api/thumbs-down")).json())["songs"] == []
+        admin.heard_library("jukebox/jb-library/tracks", {"tracks": [
+            {"title": "Zed", "artist": "B", "album": "X", "thumbs_down": True},
+            {"title": "Animal", "artist": "KATSEYE", "thumbs_down": True},
+            {"title": "Animal", "artist": "KATSEYE", "thumbs_down": True},   # a repeated copy
+            {"title": "Kept", "artist": "C", "favorite": True}]})
+        got = (await (await c.get("/api/thumbs-down")).json())["songs"]
+        assert [s["title"] for s in got] == ["Animal", "Zed"]
+        assert (await c.post("/api/thumbs-down/clear", json={"title": "Zed", "artist": "B"},
+                             headers=H)).status == 503                     # no bus
+        admin.bus = RecordingBus()
+        assert (await c.post("/api/thumbs-down/clear", json={"artist": "B"}, headers=H)).status == 400
+        assert (await c.post("/api/thumbs-down/clear", json={"title": "Zed", "artist": "B"},
+                             headers=H)).status == 200
+        assert admin.bus.sent == [("jukebox/jb-library/cmd",
+                                   {"action": "thumbs", "title": "Zed", "artist": "B", "value": None})]
+    run(tmp_path, check)
+
+
 class RecordingBus:
     def __init__(self):
         self.sent = []

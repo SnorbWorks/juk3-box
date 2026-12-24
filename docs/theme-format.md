@@ -336,7 +336,7 @@ The Apple Music badge's red, `#fa2d48`, is Apple's; keep it as it is.
 
 Juk3box bundles open-source icon sets in [Iconify](https://iconify.design)'s format, starting with [Lucide](https://lucide.dev) (ISC license). They live on the jukebox, so they work offline. More sets can be added as files (and later downloaded from jb-admin).
 
-Every button the engine draws has an icon name: `home`, `volume`, `all-songs`, `settings`, `now-playing`, `shuffle`, `shuffle-on` (while shuffle is on), `back`, `page-prev`, `page-next`, `see-all`, `card-open`, `play`, `favorite`, `close`, `connection`, `dropdown`, `apple-music` (the nav button and the Apple Music badge). For each, the engine uses the first of:
+Every button the engine draws has an icon name: `home`, `volume`, `all-songs`, `settings`, `now-playing`, `shuffle`, `shuffle-on` (while shuffle is on), `back`, `page-prev`, `page-next`, `see-all`, `card-open`, `play`, `favorite` (thumbs up), `thumbs-down`, `close`, `connection`, `dropdown`, `apple-music` (the nav button and the Apple Music badge). For each, the engine uses the first of:
 
 1. A file in your theme: `assets/icons/<name>.svg` (or PNG, WebP).
 2. Your choice in theme.json: `"icons": {"home": "lucide:house"}`. Any icon in a bundled set, as `set:name`.
@@ -376,7 +376,7 @@ Every block has default markup. To change it, put a file in `blocks/`:
 | `popup.html` | The frame of every popup |
 | `popup-volume.html` | The volume popup's content |
 | `popup-notice.html` | The content of short notices, such as "Connect your phone" |
-| `popup-now-playing.html` | The Now Playing overlay: `song`, `artist`, `album`, `year`, `cover`, `elapsed`, `length`, `favorite`, `favoriteLabel`, and stops `favorite` and `close` |
+| `popup-now-playing.html` | The Now Playing overlay: `song`, `artist`, `album`, `year`, `cover`, `elapsed`, `length`, `rateable` (a library song, so the thumbs apply), `favorite` (thumbs up given), `favoriteLabel`, `favoriteIcon`, `thumbsDown`, `thumbsDownLabel`, `thumbsDownIcon`, and stops `favorite` (thumbs up), `thumbs-down` and `close`. The lit thumb gets `data-on`. A theme from before thumbs keeps working: its `favorite` stop gives a thumbs up |
 | `popup-phones.html` | The phone badge's popup: `name`, `status` |
 | `popup-power.html` | The power menu (hold Reset 4 s, or 1 s with nothing playing): `message`, `countdown`, and stops `reboot`, `shutdown` and `cancel`. The knob starts on `cancel` |
 | `header.html` | The screen header: `title`, `subtitle`, `canGoBack`, and the stop `back`; on the Apple Music screens also `badge`, `badgeIcon`, `kicker` |
@@ -559,6 +559,6 @@ Juk3box runs on a Raspberry Pi with a video playing behind your theme. Measured 
 
 ## Not yet decided
 
-- Favorites: a list the owner builds (e.g. a "favorite" option when clicking Now Playing), possibly seeded from the phone's own playlists. Becomes a section and a sort once it exists.
+- Thumbs up as a section and a sort (the songs are marked since 0.4.14: `favorite` in `jb-library/tracks`), possibly seeded from the phone's own playlists.
 - Which settings appear on the cabinet's Settings screen and which only on the phone/laptop admin page (jb-admin).
 - Pages of the owner's own (beyond the engine's screens), reachable from the nav. The page builder edits the engine's screens and the frame for now.

@@ -37,7 +37,9 @@ DEFAULT_ICONS = {
     "see-all": "lucide:chevron-right",
     "card-open": "lucide:chevron-right",
     "play": "lucide:play",
-    "favorite": "lucide:heart",
+    # Thumbs up keeps the old name ("favorite") so themes that set it still do.
+    "favorite": "lucide:thumbs-up",
+    "thumbs-down": "lucide:thumbs-down",
     "close": "lucide:x",
     "connection": "lucide:audio-lines",
     "dropdown": "lucide:chevron-down",

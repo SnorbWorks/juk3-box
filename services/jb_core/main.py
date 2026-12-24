@@ -71,7 +71,7 @@ class Queue:
         self.shuffle_pool: list[dict] | None = None
         self.shuffle_key: str | None = None
         self.shuffle_from: str | None = None
-        self.library_tracks: list[dict] = []
+        self.library_tracks = []
         self.expected_title: str | None = None
         self.last_seen_title: str | None = None
         # Whether the phone is currently playing (from now-playing status),
@@ -104,6 +104,40 @@ class Queue:
         self.choice = PhoneChoice()
 
     @property
+    def library_tracks(self) -> list[dict]:
+        return self._library_tracks
+
+    @library_tracks.setter
+    def library_tracks(self, tracks: list[dict]) -> None:
+        """The library (jb-library/tracks), and with it the songs given a
+        thumbs down: by title and artist, and by title alone for picks that
+        carry no artist."""
+        self._library_tracks = tracks
+        down = [t for t in tracks if isinstance(t, dict) and t.get("thumbs_down") and t.get("title")]
+        self._down = {(t["title"], (t.get("artist") or "").casefold()) for t in down}
+        self._down_titles = {t["title"] for t in down}
+
+    def thumbs_down(self, track: dict | None) -> bool:
+        """A song given a thumbs down. It stays out of shuffle and albums,
+        but plays when someone picks it on purpose."""
+        if not track or not track.get("title"):
+            return False
+        artist = track.get("artist")
+        if not artist:
+            return track["title"] in self._down_titles
+        return (track["title"], artist.casefold()) in self._down
+
+    def drop_thumbs_down(self) -> bool:
+        """Takes thumbed-down songs out of what's waiting (shuffle picks and
+        album songs; single picks stay). True if anything went."""
+        before = len(self.manual) + len(self.shuffle_buffer)
+        self.manual = [t for t in self.manual if not (t.get("via") == "album" and self.thumbs_down(t))]
+        self.shuffle_buffer = [t for t in self.shuffle_buffer if not self.thumbs_down(t)]
+        if len(self.shuffle_buffer) < SHUFFLE_BUFFER_TARGET:
+            self.refill_shuffle()
+        return len(self.manual) + len(self.shuffle_buffer) != before
+
+    @property
     def phone_ready(self) -> bool:
         """The phone can take a pick now. (Connected for audio only, or a
         failed read: try anyway, and jb-source-phone heals what it can.)"""
@@ -118,7 +152,7 @@ class Queue:
 
     def refill_shuffle(self) -> None:
         source = self.shuffle_pool if self.shuffle_pool else self.library_tracks
-        pool = [t for t in source if self.can_play(t)]
+        pool = [t for t in source if self.can_play(t) and not self.thumbs_down(t)]
         if not self.shuffle_active or not pool:
             return
         while len(self.shuffle_buffer) < SHUFFLE_BUFFER_TARGET:
@@ -493,6 +527,8 @@ async def main() -> None:
 
             elif topic == "jukebox/jb-library/tracks":
                 q.library_tracks = payload.get("tracks", [])
+                if q.drop_thumbs_down():   # a thumbs down just given
+                    await publish_queue(bus, q)
 
             elif topic == "jukebox/jb-source-phone/phones":
                 q.choice.bluetooth_phones(payload.get("phones") or [])
@@ -698,7 +734,11 @@ async def main() -> None:
                     # Picking an album queues its songs in album order (the
                     # user's design); like a single pick, they start now if
                     # nothing is playing, else wait their turn.
-                    tracks = [t for t in payload.get("tracks") or [] if t]
+                    # Thumbed-down songs are left out (marked "via" album, so
+                    # one thumbed down later goes too); a pick of the song
+                    # on its own still plays it.
+                    tracks = [{**t, "via": "album"} for t in payload.get("tracks") or []
+                              if isinstance(t, dict) and not q.thumbs_down(t)]
                     if tracks:
                         drop_retries(q, log)
                         q.manual.extend(tracks)

@@ -8,8 +8,11 @@
     <div class="jb-npo-progress" data-if="song"><div class="jb-npo-progress-fill"></div></div>
     <div class="jb-npo-times" data-if="song"><span data-text="elapsed"></span><span data-text="length"></span></div>
     <div class="jb-npo-actions">
-      <div class="jb-npo-button jb-npo-favorite" data-stop="favorite" data-if="song">
+      <div class="jb-npo-button jb-npo-favorite" data-stop="favorite" data-if="rateable">
         <span data-icon="favoriteIcon"></span><span data-text="favoriteLabel"></span>
+      </div>
+      <div class="jb-npo-button jb-npo-thumbs-down" data-stop="thumbs-down" data-if="rateable">
+        <span data-icon="thumbsDownIcon"></span><span data-text="thumbsDownLabel"></span>
       </div>
       <div class="jb-npo-button jb-npo-close" data-stop="close">
         <span data-icon="closeIcon"></span><span>Close</span>

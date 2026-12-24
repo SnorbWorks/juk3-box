@@ -157,6 +157,8 @@ class Admin:
         # Featured artist): {"artist": [...], "album": [...], ...}.
         self.library_names: dict[str, list[str]] = {}
         self._library_tracks: list = []
+        # Songs given a thumbs down on the cabinet (the Thumbs Down page).
+        self.thumbs_down: list[dict] = []
         self._library_playlists: list = []
         self.bus = None
         self._bus_task = None
@@ -236,8 +238,11 @@ class Admin:
             return
         if topic.endswith("/tracks"):
             # Names only: the full snapshot is big, and the Pi short of memory.
-            self._library_tracks = [{k: t.get(k) for k in ("artist", "album", "genre")}
-                                    for t in payload.get("tracks") or [] if isinstance(t, dict)]
+            tracks = [t for t in payload.get("tracks") or [] if isinstance(t, dict)]
+            self._library_tracks = [{k: t.get(k) for k in ("artist", "album", "genre")} for t in tracks]
+            down = {(t.get("title"), t.get("artist")): {k: t.get(k) for k in ("title", "artist", "album")}
+                    for t in tracks if t.get("thumbs_down") and t.get("title")}
+            self.thumbs_down = sorted(down.values(), key=lambda t: str(t["title"]).casefold())
         else:
             self._library_playlists = [p for p in payload.get("playlists") or [] if isinstance(p, dict)]
         names = {}
@@ -1376,6 +1381,23 @@ class Admin:
             raise web.HTTPNotFound()
         return web.json_response({"names": self.library_names.get(field, []), "bus": self.bus is not None})
 
+    async def get_thumbs_down(self, request):
+        """The songs given a thumbs down on the cabinet's Now Playing card:
+        they stay out of shuffle and albums."""
+        return web.json_response({"songs": self.thumbs_down, "bus": self.bus is not None})
+
+    async def clear_thumbs_down(self, request):
+        body = await json_body(request)
+        title, artist = body.get("title"), body.get("artist")
+        if not isinstance(title, str) or not title or not (artist is None or isinstance(artist, str)):
+            raise error(400, "Which song?")
+        if self.bus is None:
+            raise error(503, "The admin can't reach the jukebox right now. Try again in a moment.")
+        await self.bus.publish("jukebox/jb-library/cmd", {"action": "thumbs", "title": title,
+                                                          "artist": artist, "value": None})
+        self.log.info("thumbs down cleared: %s", title)
+        return web.json_response({"ok": True})
+
     # Modules (docs/contracts/installed-modules.md) ---------------------------------------
 
     def module(self, mid: str) -> dict:
@@ -1819,6 +1841,8 @@ def build_app(cfg: dict, log, bus_enabled: bool = True) -> web.Application:
     r.add_get("/api/layouts/{theme}/{name}/revisions", admin.revisions)
     r.add_get("/api/layouts/{theme}/{name}/revisions/{rev}", admin.revision)
     r.add_get("/api/library/{field}", admin.library_list)
+    r.add_get("/api/thumbs-down", admin.get_thumbs_down)
+    r.add_post("/api/thumbs-down/clear", admin.clear_thumbs_down)
     r.add_get("/api/places", admin.geocode)
     r.add_post("/api/modules/upload", admin.upload_module)
     r.add_post("/api/modules/install", admin.install_module)

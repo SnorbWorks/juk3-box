@@ -7,6 +7,7 @@ import { button, clear, field, h, icon, loadIcons, showError, toast, userField }
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: 'gauge', load: () => import('./pages/dashboard.js') },
   { id: 'sources', label: 'Sources', icon: 'cable', load: () => import('./pages/sources.js') },
+  { id: 'thumbs-down', label: 'Thumbs Down', icon: 'thumbs-down', load: () => import('./pages/thumbs-down.js') },
   { id: 'sound', label: 'Sound', icon: 'volume-2', load: () => import('./pages/sound.js') },
   { id: 'displays', label: 'Displays', icon: 'monitor', load: () => import('./pages/displays.js') },
   { id: 'lights', label: 'Light Show', icon: 'lightbulb', load: () => import('./pages/lights.js') },
