@@ -103,6 +103,13 @@ From ART's spec sheet and manual:
   - At 150 mA it's far too small a load for the G3MB-202P SSR: SSR leakage can keep it half on. Use a **mechanical relay module**.
   - Simplest: switch the adapter's low-voltage lead (cut the barrel lead, relay in series with one wire). A mechanical relay switches AC or DC alike, and no mains wiring is added.
 
+**Preamp relay module (owner's pick, 2026-12-31):** a 1-channel 5 V relay module with optocoupler and a High/Low trigger jumper (the common SRD-05VDC-SL-C type, contacts 10 A). Fine for a 150 mA adapter, AC or DC. Setup:
+- DC+ to Pico VBUS (pin 40), DC- to GND, IN to the Pico pin (GP14 suggested).
+- **Jumper on H (high-level trigger).** On L, a 3.3 V "high" from the Pico may not turn the 5 V optocoupler fully off, so the relay can stay on or chatter. On H, the pin high = on, low = off.
+- Switch through **COM and NO**, so the preamp is off whenever the Pico isn't driving the pin.
+- Bench check: the relay stays off while the Pico boots (pins float until the firmware sets them). If it clicks on, add a 10 kOhm pull-down from IN to GND.
+- The same kind of module also works for the amp if the amp turns out to be a DC board (check its current against the contacts).
+
 Gain staging for the test: set the preamp's trim by ART's LED rule with a loud record, then set the HiFiBerry `ADC` gain so peaks sit a few dB under full scale. With +6 dBu out of the preamp, expect the ADC near 0 dB or below, not up toward +32.
 
 ### HiFiBerry DAC+ ADC Pro facts (for the audio test)
