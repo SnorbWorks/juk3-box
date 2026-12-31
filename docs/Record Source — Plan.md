@@ -1,6 +1,76 @@
 # Record Source: Plan
 
-Status: **design**, 2026-11-30; direction updated 2026-12-15 (below). The machine side is built and bench-tested; the Pi service and the screens are not built yet.
+Status: **design**, 2026-11-30; direction updated 2026-12-15; **where we are: 2026-12-31** (below). The machine side is built and bench-tested; the Pi service and the screens are not built yet.
+
+## Where we are (2026-12-31)
+
+Read this first; it updates the Direction section below.
+
+**The four engines** (owner's breakdown, 2026-12-31), and where each lives:
+
+| Engine | Lives in | State |
+|---|---|---|
+| **Drive**: servos, encoders, every safety rule | The 440's Pico (motion firmware) | Built (v0.6g; v0.6h has an open fault, below) |
+| **Play**: fetch, turntable on, record to Play, tonearm switch, put away, turntable off | Steps on the Pico; deciding when to run them in `jb-source-records` on the Pi | Pico side proven unassisted 2026-11-30. Pi service **not started** |
+| **Scan/program** ("Learn"): play ~15 s per side, identify, cover art, write the library entry, log the slot | `jb-source-records` | Designed (Learn, below), not built |
+| **Source**: one library, one queue, serve whatever source is picked to the kiosk | jb-core, jb-library, jb-ui (exists) | Works for phone, USB, Helper, Apple TV. Needs platform change 1 (sources declared, not hard-coded) so records plug in |
+
+**Pieces outside the four engines** that the platform still needs:
+
+1. **Amp and preamp power belong to the platform**, not the record source. Every source needs the amp. See "Amp and preamp power" below.
+2. **Audio path**: turntable in through the HiFiBerry ADC, mixed, out the DAC; DAC+ADC Pro support, low latency, input gain (platform change 5).
+3. **Calibration and loading**, separate from Learn (guided calibration and the service switch, below).
+4. **Queue rules for records**: no pause (stop only, ~11 s), keep spinning between back-to-back records, a failed pick skips to the next song (platform changes 2 and 3).
+5. **Jaw sensor** (record present): needed so Learn skips empty slots and a play confirms a pickup.
+6. **Pico protection** from the wizard's keypad installer, before the wizard ever runs on the 440.
+7. **Keypad and knob as a USB keyboard** from the 440's Pico, so jb-input works unchanged.
+8. **Per-cabinet LED layouts** (platform change 4). Bench panel notes: `rockola440-owner/docs/led-panels.md`.
+
+**State of each step:**
+
+- Done: the machine side (firmware, 80 slots taught, full play cycle); keypad, knob and keypad LED bench tests (Dec 17 to 20); this plan.
+- Wired, not tested: tonearm cartridge to preamp to HiFiBerry DAC+ADC Pro input (owner, 2026-12-31). **Missing: RCA from the HiFiBerry output to the amp.**
+- Open fault: firmware **v0.6h** (always back through Home at startup) faulted on its first run ("leg went nowhere, 0 of 15"). Fix it or go back to v0.6g. Until then keep the service switch on **PROGRAM**, because PLAY runs the startup sequence at boot.
+- Not started: `jb-source-records`, declared sources, Learn, the Pico USB keyboard, the amp and preamp relays.
+
+### Next, in order (replaces the list under Direction)
+
+1. **Audio play test** (as soon as the RCA cables arrive). Goal: hear a record through the whole chain and measure it.
+   - Check the Pi sees the DAC+ADC Pro (`aplay -l`, `arecord -l`) and which overlay the card uses.
+   - Record a few seconds from the ADC with a record playing; check the level and both channels (look for clipping and hum).
+   - Loop ADC to DAC (PipeWire loopback) and listen through the amp; start the volume low.
+   - Measure the in-to-out delay (target well under 30 ms) and find the input gain setting.
+   - Write down what worked: overlay, mixer controls, gain, latency.
+2. **Wire the amp and preamp relays** (owner), after the audio test. Pins: see "Amp and preamp power".
+3. Fix the v0.6h startup fault (or go back to v0.6g).
+4. Platform change 1 (declared sources), then the `jb-source-records` skeleton: owns the serial port, publishes `machine`, plays a `record:` pick end to end. Most of this can be built and tested off the cabinet.
+5. Amp and preamp power in jb-audio (on when anything plays, off after idle, sequenced).
+6. The 440 Pico as a USB keyboard, and the 440 key map for jb-input.
+7. Record tracks in the library (manual entries first), `source` and `decade` sorts, mixed genre playlists.
+8. Changes 2 and 3 (no pause, record next), service switch behaviour, guided calibration.
+9. Audio path in the platform (DAC+ADC Pro detection, loopback, admin gain), then Learn (needs the jaw sensor for empty slots).
+10. Per-cabinet LED layouts.
+11. Merge and release; wipe and flash the hybrid Pi; set it up through the wizard.
+
+### Amp and preamp power
+
+**Decision (2026-12-31):** amp and preamp power is a platform job, owned by **jb-audio**, not by `jb-source-records`. Any source starting to play turns them on; they go off after an idle delay. Order: on = preamp, then amp; off = amp, then preamp, so the speakers don't thump. The admin gets a manual on/off and the idle delay.
+
+**Which pins** is not settled. There is **no full pinout of the hybrid Pi** yet. Known so far:
+
+| Pi pins (BCM) | Used by |
+|---|---|
+| GPIO 2, 3 | I2C (HiFiBerry DAC+ADC Pro setup) |
+| GPIO 18, 19, 20, 21 | I2S audio (HiFiBerry) |
+| GPIO 12 | Keypad LED chain (31 RGBW, kernel PIO driver) |
+| USB | The 440's Pico |
+
+Before wiring, read the live pin states on the hybrid Pi (`pinctrl get`) and the HiFiBerry's pin list, and write a full pinout here.
+
+The options:
+
+- **Pi GPIO, driven by jb-audio (preferred).** The amp works with no Pico and no record service, and the same code serves the 435 and later cabinets. Use free pins away from the HiFiBerry's; a relay module's input from a 3.3 V pin (most need a transistor or an opto board that accepts 3.3 V).
+- **The 440's Pico** (GP22 was planned for the amp; PCF8575 P14 to P17 are spare). Plenty of pins, but then jb-audio has to ask `jb-source-records` to switch the amp, so a phone song needs the record service running. If chosen, the Pico treats it as a plain output on command, no logic. PCF8575 pins can sink current but barely source it, so drive the relay input active-low or through a transistor. Never pull-ups on GP22/GP26.
 
 ## Direction and next steps (2026-12-15, owner)
 
@@ -32,7 +102,7 @@ Read this first; it overrides anything below that disagrees.
 4. **LED layouts the owner can change.** The 440 has the same main parts as the 435 (the level bar matrix, the footlights, the upper section) arranged differently, with pixel counts not known yet. jb-lights reads one built-in fixture file (`fixtures/juk3box-cabinet.json`) today, and the Pi 5 PIO driver's pixel counts are fixed in `config.txt`. Needed: a per-cabinet fixture file the owner can make and edit (the admin's LED wizard the lights contract already plans: chains, pins, counts, roles, layouts), and the PIO overlays written from it. Shows aim at roles, not pixels, so they carry over.
 5. **The HiFiBerry DAC+ADC Pro.** The platform expects the Raspberry Pi DAC Pro. Needed: detect the DAC+ADC Pro, a low-latency input-to-output path for the turntable (target well under 30 ms), and an input gain in the admin. The analyzer records the output (`pw-record` on the sink), so once the turntable goes into the output the light shows and Learn hear vinyl with no other change.
 
-**Next, in order:**
+**Next, in order** (2026-12-15; superseded by the 2026-12-31 list above):
 1. **Keypad test** on the next boot of the hybrid Pi: is the PCF8575 there (0x27 on the bench, 0x20 on the sheet), then press each key with a live monitor to map rows, columns and CANCEL, then check INT (GP5) and the knob.
 2. The 440 Pico as a USB keyboard beside its serial ports (keypad via the expander, knob on GP2-4), and a 440 key map for jb-input (the "160" layout: A-V without I and O, 1-8).
 3. Put the Juk3box platform on the hybrid Pi for testing (by hand, not the wizard) with the Pico protected.
@@ -166,7 +236,7 @@ tonearm magnetic cartridge -> preamp -> HiFiBerry DAC+ADC Pro (ADC in)
 
 - The record's audio goes **through the Pi**, so the Pi mixes it with the other sources and everything leaves by one output. The same capture feeds **Learn** (the 15 s clip), the **analyzer and lights** (vinyl drives the light shows like any song) and the Sidecar-style check.
 - Consequences to design for: records are only heard while the Pi's audio is up (the record source should report `no_audio` if the capture or output fails); the ADC-to-DAC path must stay low-latency (target well under 30 ms) so it never sounds late against the tonearm; the input level needs a gain/trim setting in the admin.
-- The **amp relay** (GP22, wired, not driven yet) switches with the audio: on when anything plays, off after an idle delay.
+- The **amp and preamp relays** switch with the audio: on when anything plays, off after an idle delay. Owned by jb-audio, pins not settled (see "Amp and preamp power" at the top). Not wired yet.
 
 ## Selection keypad and encoder: on the same Pico
 
