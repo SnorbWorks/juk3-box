@@ -37,7 +37,7 @@ Read this first; it updates the Direction section below.
 
 1. **Audio play test** (as soon as the RCA cables arrive). Goal: hear a record through the whole chain and measure it.
    - Check the overlay is `hifiberry-dacplusadcpro` (not `dacplusadc`) and the Pi sees the card (`aplay -l`, `arecord -l`).
-   - Set the input: single-ended inputs, mic bias off, `ADC` gain 0 dB to start.
+   - Set the input: single-ended inputs, mic bias off, `ADC` gain 0 dB to start. Preamp: low cut on, trim by its clip LED.
    - Record a few seconds from the ADC with a record playing; check the level and both channels (look for clipping and hum).
    - Loop ADC to DAC (PipeWire loopback) and listen through the amp; start the volume low.
    - Measure the in-to-out delay (target well under 30 ms) and find the input gain setting.
@@ -63,7 +63,7 @@ Read this first; it updates the Direction section below.
 |---|---|---|---|---|
 | Turntable (working) | Pico VBUS, pin 40 (the Pi's USB 5 V) | GND | **GP26** | 120 VAC to the motor (G3MB-202P SSR) |
 | Amp | Pico VBUS, pin 40 | GND | **GP22** (Pico pin 29) | The amp's supply |
-| Preamp (new, not on the sheet) | Pico VBUS, pin 40 | GND | a spare: **GP14** suggested | The preamp's adapter |
+| Preamp (new, not on the sheet) | Pico VBUS, pin 40 | GND | a spare: **GP14** suggested | The ART DJ PRE II's adapter, low-voltage side; **mechanical relay** (see the preamp section) |
 
 So jb-audio decides, and `jb-source-records` (sole owner of the Pico's serial port) carries it out: jb-audio publishes the wanted state, the service sends the Pico `AMP ON|OFF` and `PRE ON|OFF` (new commands, plain outputs, no logic, like `TT`). On the 440 the record service always runs, so phone and Apple TV songs still get sound. Another cabinet can switch the same jb-audio state some other way.
 
@@ -90,6 +90,20 @@ From the wiring sheet plus HiFiBerry's docs (checked 2026-12-31):
 | USB-A | | The 440's Pico (power and data) |
 
 The DAC+ ADC Pro has no mute, reset or LED pins on the header (HiFiBerry's GPIO page lists extra pins only for other boards). Everything else on the header is free, as long as the HAT's header gives access to it: HiFiBerry doesn't say whether this board passes the pins through, so check the board for a stacking header before counting on any pin.
+
+### The preamp: ART DJ PRE II (owner, 2026-12-31)
+
+From ART's spec sheet and manual:
+- Phono (MM) in, RIAA, **RCA line out, unbalanced**, low impedance. Max output **+6 dBu (1.4 Vrms)**; max gain 45 dB; max input 40 mVrms.
+- **Gain trim** on the front with a signal/clip LED. ART's setting: turn up until the LED flashes red only on the loudest parts.
+- **Low cut** switch (-3 dB at 22 Hz, rumble). Turn it on: a 45 in a cabinet with a gripper nearby is exactly the rumble case.
+- **Cartridge loading** switch: 47 kOhm with 100 or 200 pF. Pick the one the cartridge's spec sheet asks for.
+- **Ground post**: the tonearm's ground wire goes here (as on the wiring sheet).
+- **Power: 7 to 12 V DC or 9 to 12 V AC at 150 mA**, external adapter, **no power switch**. So the relay is its only on/off. Read the label on the adapter it came with (AC or DC, volts) before choosing the relay.
+  - At 150 mA it's far too small a load for the G3MB-202P SSR: SSR leakage can keep it half on. Use a **mechanical relay module**.
+  - Simplest: switch the adapter's low-voltage lead (cut the barrel lead, relay in series with one wire). A mechanical relay switches AC or DC alike, and no mains wiring is added.
+
+Gain staging for the test: set the preamp's trim by ART's LED rule with a loud record, then set the HiFiBerry `ADC` gain so peaks sit a few dB under full scale. With +6 dBu out of the preamp, expect the ADC near 0 dB or below, not up toward +32.
 
 ### HiFiBerry DAC+ ADC Pro facts (for the audio test)
 
