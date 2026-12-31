@@ -42,7 +42,7 @@ Read this first; it updates the Direction section below.
    - Loop ADC to DAC (PipeWire loopback) and listen through the amp; start the volume low.
    - Measure the in-to-out delay (target well under 30 ms) and find the input gain setting.
    - Write down what worked: overlay, mixer controls, gain, latency.
-2. **Wire the amp and preamp relays** (owner), after the audio test: amp on Pico GP22, preamp on a spare Pico pin (GP14 suggested), both modules powered from Pico VBUS. Then add `AMP`/`PRE` commands to the firmware.
+2. **Wire the amp and preamp relays** (owner), after the audio test: amp on Pico GP22, preamp on Pico GP20 (pin 26), both modules powered from Pico VBUS. Then add `AMP`/`PRE` commands to the firmware.
 3. Fix the v0.6h startup fault (or go back to v0.6g).
 4. Platform change 1 (declared sources), then the `jb-source-records` skeleton: owns the serial port, publishes `machine`, plays a `record:` pick end to end. Most of this can be built and tested off the cabinet.
 5. Amp and preamp power: jb-audio decides (on when anything plays, off after idle, sequenced), `jb-source-records` sends it to the Pico.
@@ -63,7 +63,7 @@ Read this first; it updates the Direction section below.
 |---|---|---|---|---|
 | Turntable (working) | Pico VBUS, pin 40 (the Pi's USB 5 V) | GND | **GP26** | 120 VAC to the motor (G3MB-202P SSR) |
 | Amp | Pico VBUS, pin 40 | GND | **GP22** (Pico pin 29) | The amp's supply |
-| Preamp (new, not on the sheet) | Pico VBUS, pin 40 | GND | a spare: **GP14** suggested | The ART DJ PRE II's adapter, low-voltage side; **mechanical relay** (see the preamp section) |
+| Preamp (new, not on the sheet) | Pico VBUS, pin 40 | GND | **GP20** (Pico pin 26) | The ART DJ PRE II's adapter, low-voltage side; **mechanical relay** (see the preamp section) |
 
 So jb-audio decides, and `jb-source-records` (sole owner of the Pico's serial port) carries it out: jb-audio publishes the wanted state, the service sends the Pico `AMP ON|OFF` and `PRE ON|OFF` (new commands, plain outputs, no logic, like `TT`). On the 440 the record service always runs, so phone and Apple TV songs still get sound. Another cabinet can switch the same jb-audio state some other way.
 
@@ -72,7 +72,7 @@ Notes for the relays:
 - The preamp's adapter is a tiny load. SSR leakage (about 1 mA) can keep a small adapter half alive with the relay off, so a **mechanical relay** module is the safer pick for the preamp.
 - Use Pico pins, not the PCF8575's spare P14 to P17: the expander barely sources current, so it can't drive a module input high reliably.
 - Bench checks from the sheet still apply: a 3.3 V GPIO triggers the module; its IN isn't pulled up to 5 V; it stays off while the Pico boots (10 kOhm pull-down on IN if not). Never pull-ups on GP22/GP26.
-- Pico spares after the preamp: GP7, GP15, GP16 to GP20 (jaw sensor, status LED, 24 V kill).
+- Preamp pin chosen 2026-12-31: GP20 (lockbar never used; no firmware touches it), pin 26, beside GND pin 28 and the amp's GP22 pin 29 so both relay leads run together. Not GP15: the sheet calls it spare but the firmware still reads it as `home_sw`. Pico spares after the preamp: GP7, GP14, GP16 to GP19 (jaw sensor, status LED, 24 V kill).
 
 ### The Pi's header (hybrid Pi, Pi 5)
 
@@ -104,7 +104,7 @@ From ART's spec sheet and manual:
   - Simplest: switch the adapter's low-voltage lead (cut the barrel lead, relay in series with one wire). A mechanical relay switches AC or DC alike, and no mains wiring is added.
 
 **Preamp relay module (owner's pick, 2026-12-31):** Valefod VA-0166, a 1-channel 5 V relay module with optocoupler and a High/Low trigger jumper; screw terminals, NO and NC contacts, 10 A at up to 250 V, minimum 1.5 V switched. Fine for a 150 mA adapter, AC or DC. Setup:
-- DC+ to Pico VBUS (pin 40), DC- to GND, IN to the Pico pin (GP14 suggested).
+- DC+ to Pico VBUS (pin 40), DC- to GND, IN to **GP20** (Pico pin 26).
 - **Jumper on H (high-level trigger).** On L, a 3.3 V "high" from the Pico may not turn the 5 V optocoupler fully off, so the relay can stay on or chatter. On H, the pin high = on, low = off.
 - Switch through **COM and NO**, so the preamp is off whenever the Pico isn't driving the pin.
 - Bench check: the relay stays off while the Pico boots (pins float until the firmware sets them). If it clicks on, add a 10 kOhm pull-down from IN to GND.
