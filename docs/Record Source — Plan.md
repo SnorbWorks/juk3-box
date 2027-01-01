@@ -44,10 +44,10 @@ Read this first; it updates the Direction section below.
    - Loop ADC to DAC (PipeWire loopback) and listen through the amp; start the volume low.
    - Measure the in-to-out delay (target well under 30 ms) and find the input gain setting.
    - Write down what worked: overlay, mixer controls, gain, latency.
-2. **Next: wire the amp and preamp relays** (owner), now that the audio test passed: amp on Pico GP22, preamp on Pico GP20 (pin 26), both modules powered from Pico VBUS. Then add `AMP`/`PRE` commands to the firmware.
+2. **Amp relay: done 2027-01-01** (GP22, v0.6i, `AMP ON/OFF`; protocol in contracts/audio-power.md). Preamp relay still to wire. Original step: wire the amp and preamp relays (owner), now that the audio test passed: amp on Pico GP22, preamp on Pico GP20 (pin 26), both modules powered from Pico VBUS. Then add `AMP`/`PRE` commands to the firmware.
 3. ~~Fix the v0.6h startup fault~~: passed 3 of 3 on 2026-12-31, treated as an outlier; keep an eye on it.
 4. Platform change 1 (declared sources), then the `jb-source-records` skeleton: owns the serial port, publishes `machine`, plays a `record:` pick end to end. Most of this can be built and tested off the cabinet.
-5. Amp and preamp power: jb-audio decides (on when anything plays, off after idle, sequenced), `jb-source-records` sends it to the Pico.
+5. Amp and preamp power per [contracts/audio-power.md](contracts/audio-power.md): jb-audio decides (on when anything plays or a pick starts, off after 10 idle minutes, preamp first on and last off), `jb-source-records` sends it to the Pico. Until then: `python3 ~/pico/owner.py AMP ON` by hand.
 6. The 440 Pico as a USB keyboard, and the 440 key map for jb-input.
 7. Record tracks in the library (manual entries first), `source` and `decade` sorts, mixed genre playlists.
 8. Changes 2 and 3 (no pause, record next), service switch behaviour, guided calibration.
@@ -56,6 +56,10 @@ Read this first; it updates the Direction section below.
 11. Merge and release; wipe and flash the hybrid Pi; set it up through the wizard.
 
 ### Amp and preamp power
+
+**Protocol: [contracts/audio-power.md](contracts/audio-power.md)** (2027-01-01): jb-audio publishes the wanted state on `jb-audio/power`, `jb-source-records` applies it to the Pico (`AMP`/`PRE`) and reports `jb-source-records/power-switched`.
+
+**Amp relay wired and tested 2027-01-01** (firmware v0.6i): GP22, active high, `AMP ON`/`AMP OFF` switch the amp, held off from the Pico's boot, saved in slots.json. An abort, fault or STARTUP no longer turns it off (only the turntable). Same day the owner earthed the mechanism frame and the 24 V minus (0 V star) to mains earth. Preamp relay on GP20: not wired yet.
 
 **Decision (2026-12-31):** when the amp and preamp are on is a platform decision, made by **jb-audio**, not by `jb-source-records`. Any source starting to play turns them on; they go off after an idle delay. Order: on = preamp, then amp; off = amp, then preamp, so the speakers don't thump. The admin gets a manual on/off and the idle delay.
 

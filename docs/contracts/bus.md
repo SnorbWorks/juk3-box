@@ -67,7 +67,9 @@ What the reference build actually publishes, as of this version. Retained = R.
 | `jb-core/pick-log` | R state | `problems`: the last 20 pick problems, newest first, each with `at` (epoch seconds); the admin dashboard shows them |
 | `jb-core/cmd` | command | `select` (`track`), `select_album` (thumbs-down songs are left out), `shuffle_on` (draws no thumbs-down song), `shuffle_off`, `power`, `use_source` (`id`: give the jukebox to that phone, connecting a Bluetooth one), `decline_source` (not now, for the offer), `skip` (`by`: `"phone"`, the Helper app's Skip, or `"thumbs-down"`, the Now Playing card's Thumbs down: plays what's next or stops, as Reset held; ignored when nothing plays or the power menu is open) |
 | `jb-audio/state` | R state | `volume` 0..1, `muted` |
-| `jb-audio/cmd` | command | `volume_delta`, `mute`, `unmute`, `toggle_mute` |
+| `jb-audio/power` | R state | the wanted amp and preamp power: `amp`, `preamp`, `mode`, `reason`, `off_at`, `idle_minutes`, `switched` ([audio-power.md](audio-power.md)) |
+| `jb-audio/cmd` | command | `volume_delta`, `mute`, `unmute`, `toggle_mute`, `power` (`mode`: `auto`, `on`, `off`), `power_idle` (`minutes`) |
+| `<switcher>/power-switched` | R state | what the amp and preamp relays actually did: `amp`, `preamp`, `at`, `error`; on the 440 `jb-source-records/power-switched` ([audio-power.md](audio-power.md)) |
 | `jb-display/state` | R state | `inset` (top, right, bottom, left px; the kiosk page fits itself inside them), `rotation`, `sleep_minutes`, `asleep`, `guide`, `output`, `limits`, `sway` |
 | `jb-display/cmd` | command | `inset` (`side` + `px`, or `inset`), `inset_reset`, `rotation` (`degrees`), `sleep` (`minutes`), `wake`, `guide` (`on`) |
 | `jb-library/drives-in` | R state | `drives`: the USB drives plugged in that have songs (`id`, `label`, `song_count`), for the cabinet's Sources |
