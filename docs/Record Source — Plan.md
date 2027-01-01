@@ -36,7 +36,7 @@ Read this first; it updates the Direction section below.
 ### Next, in order (replaces the list under Direction)
 
 1. **Audio play test** (as soon as the RCA cables arrive). Goal: hear a record through the whole chain and measure it.
-   - Check the overlay is `hifiberry-dacplusadcpro` (not `dacplusadc`) and the Pi sees the card (`aplay -l`, `arecord -l`).
+   - ~~Check the driver and card~~: done 2026-12-31 (see the HiFiBerry facts).
    - Set the input: single-ended inputs, mic bias off, `ADC` gain 0 dB to start. Preamp: low cut on, trim by its clip LED.
    - Record a few seconds from the ADC with a record playing; check the level and both channels (look for clipping and hum).
    - Loop ADC to DAC (PipeWire loopback) and listen through the amp; start the volume low.
@@ -114,7 +114,9 @@ Gain staging for the test: set the preamp's trim by ART's LED rule with a loud r
 
 ### HiFiBerry DAC+ ADC Pro facts (for the audio test)
 
-- **Overlay: `dtoverlay=hifiberry-dacplusadcpro`.** The wiring sheet says `hifiberry-dacplusadc`, which is the non-Pro board (gain set by jumpers, different driver). Check `/boot/firmware/config.txt` on the hybrid Pi and fix it if needed. Kernel 4.19.60 or later.
+- **Driver: checked on the hybrid Pi 2026-12-31.** No `dtoverlay` line is needed: the HAT's ID EEPROM loads the right driver by itself (card 0 `snd_rpi_hifiberry_dacplusadcpro`, kernel 6.18). The wiring sheet's `hifiberry-dacplusadc` line is wrong (that's the non-Pro board) and must not be added. If the EEPROM ever fails, the manual line is `dtoverlay=hifiberry-dacplusadcpro`.
+- State found 2026-12-31: inputs already single-ended (`VINL1[SE]`/`VINR1[SE]`), `ADC` 0 dB, PGA 0 dB, `Digital` 100% (0 dB), **mic bias was on: turned off and saved** (`alsactl store`). No PipeWire or Juk3box services running yet, so the test uses plain ALSA.
+- The hybrid Pi's Wi-Fi is marginal in the cabinet (signal 52%); it dropped off the network once on 2026-12-31. Ethernet or a better Wi-Fi spot before relying on it.
 - **Input gain is in software:** ALSA control `ADC`, -12 dB to +32 dB. The preamp gives line level, so start low (0 dB) and raise it until peaks sit a few dB under clipping.
 - **Input select:** `ADC Left Input` / `ADC Right Input`: the single-ended choice (`VINL1[SE]` / `VINR1[SE]`) for the preamp's unbalanced line out.
 - **Mic bias off:** the `ADC Mic Bias` control (default off) and the two mic bias jumpers left open. Bias on a line input adds DC and noise.
