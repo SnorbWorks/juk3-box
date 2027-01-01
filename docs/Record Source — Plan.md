@@ -35,7 +35,9 @@ Read this first; it updates the Direction section below.
 
 ### Next, in order (replaces the list under Direction)
 
-1. **Audio play test** (as soon as the RCA cables arrive). Goal: hear a record through the whole chain and measure it.
+1. **Audio play test**: **first sound 2026-12-31.** Record A1 played by `play.py` (fetch, turntable, Play, tonearm trip, put away, park: all clean); ALSA loop `alsaloop -C hw:0,0 -P hw:0,0 -f S32_LE -r 48000 -c 2 -t 20000` sent the HiFiBerry input to its output, and the record played through the amp. Measured: input peaks about -14 dBFS (L -13.5, R -15.4) with ADC and PGA at 0 dB, so there is headroom; idle input noise -60 dBFS, 60 Hz only -81 dBFS. Output `Digital` left at -10 dB (187 of 207).
+   - **Open: a hum** in the speakers with no record playing, and with the loop stopped (it only changes slightly). It follows the amp's volume knob, so it arrives at the amp's input on the RCA from the HiFiBerry, not from inside the amp. The input itself is clean, so a ground loop is the lead suspect (amp mains earth, turntable frame PE to tonearm ground to preamp, preamp to Pi over the 3.5 mm cable, Pi to amp over the RCA shield). Next checks: unplug the 3.5 mm input (does it drop?), same outlet for amp, preamp adapter and cabinet supply, tonearm ground on/off the post, a ground loop isolator on the RCA.
+   - Still to do in this step: judge the delay by ear and measure it. Original goal: hear a record through the whole chain and measure it.
    - ~~Check the driver and card~~: done 2026-12-31 (see the HiFiBerry facts).
    - Set the input: single-ended inputs, mic bias off, `ADC` gain 0 dB to start. Preamp: low cut on, trim by its clip LED.
    - Record a few seconds from the ADC with a record playing; check the level and both channels (look for clipping and hum).
