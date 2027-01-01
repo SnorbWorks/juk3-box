@@ -30,7 +30,7 @@ Read this first; it updates the Direction section below.
 
 - Done: the machine side (firmware, 80 slots taught, full play cycle); keypad, knob and keypad LED bench tests (Dec 17 to 20); this plan.
 - Wired, not tested: tonearm cartridge to preamp to HiFiBerry DAC+ADC Pro input (owner, 2026-12-31). **Missing: RCA from the HiFiBerry output to the amp.**
-- Open fault: firmware **v0.6h** (always back through Home at startup) faulted on its first run ("leg went nowhere, 0 of 15"). Fix it or go back to v0.6g. Until then keep the service switch on **PROGRAM**, because PLAY runs the startup sequence at boot.
+- Firmware **v0.6h** startup: faulted on its first run ("leg went nowhere, 0 of 15"), but on 2026-12-31 it passed 3 of 3 (the boot run in PLAY, per `BOOTLOG`, and two `STARTUP`s on request, 5 to 10 s each, Home check OK every time), plus two full plays. Treated as an outlier (owner's read); the service switch can stay on PLAY. Watch item: the park position after each startup crept 28, 26, 24 counts from Home; if it keeps drifting, look at the park target.
 - Not started: `jb-source-records`, declared sources, Learn, the Pico USB keyboard, the amp and preamp relays (the amp relay is on the sheet at GP22, not wired yet).
 
 ### Next, in order (replaces the list under Direction)
@@ -45,7 +45,7 @@ Read this first; it updates the Direction section below.
    - Measure the in-to-out delay (target well under 30 ms) and find the input gain setting.
    - Write down what worked: overlay, mixer controls, gain, latency.
 2. **Next: wire the amp and preamp relays** (owner), now that the audio test passed: amp on Pico GP22, preamp on Pico GP20 (pin 26), both modules powered from Pico VBUS. Then add `AMP`/`PRE` commands to the firmware.
-3. Fix the v0.6h startup fault (or go back to v0.6g).
+3. ~~Fix the v0.6h startup fault~~: passed 3 of 3 on 2026-12-31, treated as an outlier; keep an eye on it.
 4. Platform change 1 (declared sources), then the `jb-source-records` skeleton: owns the serial port, publishes `machine`, plays a `record:` pick end to end. Most of this can be built and tested off the cabinet.
 5. Amp and preamp power: jb-audio decides (on when anything plays, off after idle, sequenced), `jb-source-records` sends it to the Pico.
 6. The 440 Pico as a USB keyboard, and the 440 key map for jb-input.
