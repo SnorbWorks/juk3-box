@@ -54,6 +54,8 @@ Read this first; it updates the Direction section below.
 9. Audio path in the platform (DAC+ADC Pro detection, loopback, admin gain), then Learn (needs the jaw sensor for empty slots).
 10. Per-cabinet LED layouts.
 11. Merge and release; wipe and flash the hybrid Pi; set it up through the wizard.
+12. **Gripper record sensor (owner, added 2027-01-01).** The owner is working out how to sense a record in the gripper (the technical problem and three options are in `rockola440-owner/docs/hardware.md`). Then confirm a pin: GP17 is pencilled in for an on/off sensor; an analog one needs an ADC pin, and all three are taken today. Learn (step 9) needs it.
+13. **New control board (added 2027-01-01).** One board with everything as it now stands: the record sensor, the preamp and speaker relays, the amp and turntable relays, the keypad expander, knob, encoders' mux, both servo UARTs and the switches. Designed from `rockola440-owner/docs/hardware.md`, the single list of parts and pins, once the record sensor is settled.
 
 ### Amp and preamp power
 
@@ -327,7 +329,8 @@ Design notes:
 
 - **Keypad and encoder** (above).
 - **Preamp, HiFiBerry DAC+ADC Pro and amp** (audio path above).
-- **Jaw sensor** for record present (above).
+- **Jaw sensor** (gripper record sensor) for record present (above; options in `rockola440-owner/docs/hardware.md`).
+- **New control board** with every current part (step 13 of the 2026-12-31 list). Parts and pins: `rockola440-owner/docs/hardware.md`.
 
 ## Open decisions
 
