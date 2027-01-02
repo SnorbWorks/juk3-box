@@ -16,9 +16,6 @@ export const PREVIEW = new URLSearchParams(location.search).has('preview');
 // Only what the engine uses. Not jukebox/#: that would also pull in large
 // payloads it ignores (e.g. the retained crawl-result).
 const HANDLERS = {
-  'jukebox/jb-source-phone/now-playing': np => nowPlayingFrom('phone', np),
-  'jukebox/jb-source-local/now-playing': np => nowPlayingFrom('local', np),
-  'jukebox/jb-source-helper/now-playing': np => nowPlayingFrom('helper', np),
   'jukebox/jb-source-helper/pairing': p => store.set('helperPairing', p),
   'jukebox/jb-source-local/event': e => store.set('driveEvent', { ...e, at: Date.now() }),
   'jukebox/jb-admin/drive-offers': o => store.set('driveOffers', o.offers || []),
@@ -79,11 +76,17 @@ const HANDLERS = {
   },
 };
 
-// Three sources report now-playing: the phone, USB drives (jb-source-local)
-// and the Juk3box Helper app (jb-source-helper). Only one plays at a time
-// (jb-core pauses or stops the others), so the screen shows
-// the one playing -- or, when neither is, the last one that was.
-let npSource = 'phone';
+// Every source reports now-playing on jukebox/<its id>/now-playing (the
+// phone, USB drives, the Juk3box Helper app, the 440's records: whatever is
+// installed, docs/contracts/modules.md). Only one plays at a time (jb-core
+// pauses or stops the others), so the screen shows the one playing -- or,
+// when none is, the last one that was.
+const NOW_PLAYING = 'jukebox/+/now-playing';
+const nowPlayingSource = topic => {
+  const m = /^jukebox\/([^/]+)\/now-playing$/.exec(topic);
+  return m ? m[1] : null;
+};
+let npSource = 'jb-source-phone';
 function nowPlayingFrom(source, np) {
   if (np?.status === 'playing') npSource = source;
   if (source === npSource) store.set('nowPlaying', np);
@@ -164,7 +167,7 @@ export function connectBus() {
   client = mqtt.connect(url, { timerVariant: 'native' });
   client.on('connect', () => {
     store.set('bus', 'connected');
-    client.subscribe([...Object.keys(HANDLERS), ...extra]);
+    client.subscribe([...Object.keys(HANDLERS), NOW_PLAYING, ...extra]);
   });
   client.on('close', () => store.set('bus', 'disconnected'));
   client.on('message', (topic, payload) => {
@@ -172,7 +175,9 @@ export function connectBus() {
     // escaping here can tear down the connection. One bad message should
     // cost that message only.
     try {
+      const npFrom = nowPlayingSource(topic);
       if (HANDLERS[topic]) HANDLERS[topic](JSON.parse(payload.toString()));
+      else if (npFrom) nowPlayingFrom(npFrom, payload.length ? JSON.parse(payload.toString()) : null);
       else if (extra.has(topic)) {
         store.set(`topic:${topic}`, payload.length ? JSON.parse(payload.toString()) : null);
         if (ticks.has(topic)) store.set(ticks.get(topic), Date.now());

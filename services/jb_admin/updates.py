@@ -34,7 +34,7 @@ RESTART_HOURS = range(3, 5)          # local time
 RESTART_CHECK_S = 300
 STARTING_S = 120                     # an update asked for, not yet under way: "starting" this long at most
 STALE_S = 90 * 60                    # jb-update's own time limit: a step older than this didn't finish
-NOW_PLAYING = ("now_playing", "now_playing_local", "now_playing_helper")
+NOW_PLAYING = ("now_playing", "now_playing_local", "now_playing_helper")   # plus "now_playing:<id>" (other sources)
 # The Raspberry Pi OS programs the jukebox leans on (THIRD-PARTY.md).
 SYSTEM = (("chromium", "Chromium", "Shows the song board"), ("pipewire", "PipeWire", "Sound"),
           ("wireplumber", "WirePlumber", "Sound"), ("bluez", "BlueZ", "Bluetooth"),
@@ -244,7 +244,8 @@ class Updates:
     def quiet(self) -> bool:
         """Nothing playing, from any source."""
         live = self.admin.live
-        return not any(isinstance(live.get(k), dict) and live[k].get("status") == "playing" for k in NOW_PLAYING)
+        return not any(isinstance(v, dict) and v.get("status") == "playing"
+                       for k, v in live.items() if k in NOW_PLAYING or k.startswith("now_playing:"))
 
     async def run(self) -> None:
         """The overnight restart, when updates need one and the owner left them automatic."""

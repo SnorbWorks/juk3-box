@@ -23,6 +23,7 @@ from pathlib import Path
 from shared import config, logging as jb_logging
 from shared.bus import Bus
 from shared.files import write_atomic
+from shared.sources import registry
 from services.jb_display import display
 
 SERVICE_NAME = "jb-display"
@@ -30,11 +31,8 @@ DEFAULTS = {"settings_path": "/var/lib/juk3-box/display.json"}
 
 GESTURE = "jukebox/jb-input/gesture"
 ENTRY = "jukebox/jb-core/entry"
-SOURCES = {
-    "jukebox/jb-source-phone/now-playing": "phone",
-    "jukebox/jb-source-local/now-playing": "local",
-    "jukebox/jb-source-helper/now-playing": "helper",
-}
+# Every declared source's now-playing, by source id (shared/sources.py).
+SOURCES = registry().topics("now-playing")
 PHONE_CONNECTED = "jukebox/jb-source-phone/connected"
 
 WATCH_EVERY_S = 3          # looking for a new sway, and checking sleep
@@ -249,7 +247,7 @@ class Display:
         elif topic in SOURCES:
             woke = self.sleep.source(SOURCES[topic], payload.get("status") == "playing", now)
         elif topic == PHONE_CONNECTED and not payload.get("connected"):
-            woke = self.sleep.source("phone", False, now)
+            woke = self.sleep.source("jb-source-phone", False, now)
         else:
             return
         if woke:

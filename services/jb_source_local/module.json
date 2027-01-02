@@ -5,6 +5,7 @@
   "description": "Plays music from USB drives plugged into the jukebox. Their songs join the phone's library; nothing is copied off the drive.",
   "version": "1.0.0",
   "roles": ["source"],
+  "source": {"prefix": "drive:", "one_song": true, "pause": true, "ready": "always", "library": "own", "kind": "usb", "label": "USB drives"},
   "publishes": ["jukebox/jb-source-local/library", "jukebox/jb-source-local/now-playing", "jukebox/jb-source-local/play-error"],
   "subscribes": ["jukebox/jb-source-local/cmd"]
 }

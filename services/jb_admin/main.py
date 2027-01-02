@@ -30,6 +30,7 @@ from pathlib import Path
 from aiohttp import web
 
 from shared import config, hardware, logging as jb_logging
+from shared.sources import registry
 from services.jb_admin import apple_music, bus_relay, schema, theme_store, updates
 from services.jb_admin.auth import Auth
 from services.jb_admin.extensions import Extensions
@@ -196,6 +197,10 @@ class Admin:
         "jukebox/jb-library/drives-in": "drives_in",
         "jukebox/jb-input/status": "input",
         "jukebox/jb-lights/state": "lights",
+        # Every other declared source's now-playing (shared/sources.py), as
+        # "now_playing:<id>": the update restart waits for these too.
+        **{t: f"now_playing:{sid}" for t, sid in registry().topics("now-playing").items()
+           if sid not in ("jb-source-phone", "jb-source-local", "jb-source-helper")},
     }
     # The setup wizard listens to these: the cabinet's yes/no and the controls
     # step's teaching (jb-input's learn mode).

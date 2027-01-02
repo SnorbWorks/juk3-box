@@ -8,6 +8,7 @@ import aiohttp
 
 from shared import config, logging as jb_logging
 from shared.bus import Bus
+from shared.sources import registry
 
 SERVICE_NAME = "jb-library"
 DB_PATH = "/var/lib/juk3-box/library.db"
@@ -163,6 +164,14 @@ TRACKS_SCHEMA = """
         PRIMARY KEY (phone_mac, title, dup)
     )
 """
+
+
+# Sources that send their whole library with exact tags ("library": "whole"
+# in their module.json, shared/sources.py), such as the 440's records: their
+# songs are stored under phone_mac "source:<id>" and always shown, as a
+# plugged-in drive's are.
+WHOLE_LIBRARIES = registry().topics("library", library="whole")
+WHOLE_NOW_PLAYING = registry().topics("now-playing", library="whole")
 
 
 def get_db() -> sqlite3.Connection:
@@ -425,7 +434,8 @@ def latest_phone(conn: sqlite3.Connection) -> str | None:
     """The phone whose music was in use most recently: what the board shows
     when no phone is connected (at boot, before it reconnects)."""
     row = conn.execute(
-        "SELECT phone_mac FROM tracks WHERE phone_mac NOT LIKE 'drive:%' GROUP BY phone_mac"
+        "SELECT phone_mac FROM tracks WHERE phone_mac NOT LIKE 'drive:%' AND phone_mac NOT LIKE 'source:%'"
+        " GROUP BY phone_mac"
         " ORDER BY MAX(COALESCE(last_played_at, 0)) DESC, MAX(COALESCE(added_at, 0)) DESC LIMIT 1").fetchone()
     return row[0] if row else None
 
@@ -556,6 +566,43 @@ def store_helper(conn: sqlite3.Connection, mac: str, tracks: list, playlists: li
         "INSERT INTO playlists (phone_mac, name, position, title) VALUES (?, ?, ?, ?)",
         [(mac, p["name"], i, title) for p in playlists if p.get("name")
          for i, title in enumerate(p.get("titles") or [])])
+    conn.commit()
+    return removed
+
+
+def store_source(conn: sqlite3.Connection, source_id: str, tracks: list, log=None) -> int:
+    """Stores a declared source's whole library (jb-source-records' learned
+    sides, say) under phone_mac "source:<id>". Its tags are exact (phone_*),
+    as a drive's are. A cover it sends (artwork_url, or artwork_key served
+    at /covers/<key>.jpg) is kept and no lookup is made; a song with an
+    artist and no cover gets the iTunes lookup; one with no artist gets
+    none (a title alone is a guess). Returns how many songs were removed."""
+    key = f"source:{source_id}"
+    tracks = [t for t in tracks if isinstance(t, dict) and t.get("title") and t.get("item_path")]
+    removed = upsert_tracks(conn, key, tracks, log)
+    numbered = number_duplicates(tracks)
+
+    def cover(t):
+        if t.get("artwork_url"):
+            return t["artwork_url"]
+        return f"/covers/{t['artwork_key']}.jpg" if t.get("artwork_key") else None
+
+    conn.executemany(
+        """
+        UPDATE tracks SET phone_artist = ?, phone_album = ?, phone_genre = ?, album_track = ?,
+               artwork_url = COALESCE(?, artwork_url),
+               enriched = CASE WHEN ? IS NOT NULL THEN 1
+                               WHEN COALESCE(phone_artist, '') = COALESCE(?, '') THEN enriched ELSE 0 END
+        WHERE phone_mac = ? AND title = ? AND dup = ?
+        """,
+        [(t.get("artist"), t.get("album"), t.get("genre"), t.get("album_track"), cover(t), cover(t),
+          t.get("artist"), key, title, dup) for t, (title, dup, _) in zip(tracks, numbered)],
+    )
+    conn.execute(
+        """
+        UPDATE tracks SET enriched = 1, popularity_checked = 1
+        WHERE phone_mac = ? AND phone_artist IS NULL
+        """, (key,))
     conn.commit()
     return removed
 
@@ -796,6 +843,9 @@ class Snapshots:
         # always shown too, alongside the phone's (stored as phone_mac
         # "drive:<id>"). A pulled drive's rows stay, for its play counts.
         self.drives: list[str] = []
+        # Declared sources that sent their whole library (phone_mac
+        # "source:<id>"): always shown, like drives.
+        self.sources: list[str] = []
 
     async def publish(self) -> None:
         """Whole library sorted by title -- the UI slices/sorts client-side.
@@ -809,7 +859,8 @@ class Snapshots:
                    COALESCE(t.phone_genre, t.genre), t.artwork_url, t.item_path,
                    t.lastfm_listeners, t.play_count, t.last_played_at, t.added_at, t.favorite,
                    t.album_track, r.rank,
-                   t.phone_artist IS NULL AND t.phone_mac NOT LIKE 'helper:%' AND t.phone_mac NOT LIKE 'drive:%',
+                   t.phone_artist IS NULL AND t.phone_mac NOT LIKE 'helper:%' AND t.phone_mac NOT LIKE 'drive:%'
+                   AND t.phone_mac NOT LIKE 'source:%',
                    t.artist, t.disliked
             FROM tracks t
             -- By the phone's album name where the deep crawl gave one, else the
@@ -819,7 +870,7 @@ class Snapshots:
             WHERE (t.phone_mac NOT LIKE 'drive:%' AND (? IS NULL OR t.phone_mac = ?))
                OR t.phone_mac IN (SELECT value FROM json_each(?))
             ORDER BY t.title COLLATE NOCASE
-            """, (self.mac, self.mac, json.dumps(self.drives))
+            """, (self.mac, self.mac, json.dumps(self.drives + self.sources))
         ).fetchall()
         tracks = [
             {
@@ -849,7 +900,7 @@ class Snapshots:
             self._last_playlists = serialized
             self.log.info("published %d playlists", len(playlists["playlists"]))
         # The helper app's albums come from its songs' tags, as a drive's do.
-        from_tags = self.drives + ([self.mac] if (self.mac or "").startswith("helper:") else [])
+        from_tags = self.drives + self.sources + ([self.mac] if (self.mac or "").startswith("helper:") else [])
         albums = add_drive_albums(self.conn, read_albums(self.conn, self.mac), from_tags)
         serialized = json.dumps(albums)
         if serialized != self._last_albums:
@@ -1145,6 +1196,8 @@ async def main() -> None:
         # Whose songs the board shows: the phone that has the jukebox, Bluetooth
         # or the app (jb-core's phone_choice.py: the cabinet's Sources button).
         await bus.subscribe("jukebox/jb-core/source")
+        for topic in (*WHOLE_LIBRARIES, *WHOLE_NOW_PLAYING):
+            await bus.subscribe(topic)
         asyncio.create_task(bus.run_heartbeat())
 
         # Serve the cached library right away -- at boot there's usually no
@@ -1163,6 +1216,7 @@ async def main() -> None:
         drive_plays = PlayTracker(conn, log)   # its mac follows the song playing
         helper_plays = PlayTracker(conn, log)
         catalog_plays = CatalogPlays(conn, log)   # Apple Music songs, from the helper app
+        source_plays: dict[str, PlayTracker] = {}   # a whole-library source's, by id
         last_drives: dict = {}
 
         async for topic, payload in messages:
@@ -1204,6 +1258,24 @@ async def main() -> None:
                 if active.get("id") and active["id"] != snapshots.mac:
                     snapshots.mac = active["id"]
                     log.info("showing the library of %s (%s)", active.get("name") or active["id"], active.get("kind"))
+                    await snapshots.publish()
+                continue
+            if topic in WHOLE_LIBRARIES:
+                sid = WHOLE_LIBRARIES[topic]
+                if isinstance(payload.get("tracks"), list):
+                    removed = store_source(conn, sid, payload["tracks"], log)
+                    key = f"source:{sid}"
+                    if key not in snapshots.sources:
+                        snapshots.sources.append(key)
+                    log.info("%s: %d songs (removed %d)", sid, len(payload["tracks"]), removed)
+                    await snapshots.publish()
+                    wake.set()   # covers for songs that came without one
+                continue
+            if topic in WHOLE_NOW_PLAYING:
+                sid = WHOLE_NOW_PLAYING[topic]
+                tracker = source_plays.setdefault(sid, PlayTracker(conn, log))
+                tracker.mac = f"source:{sid}"
+                if tracker.on_now_playing(payload):
                     await snapshots.publish()
                 continue
             if topic.startswith("jukebox/jb-source-helper/"):

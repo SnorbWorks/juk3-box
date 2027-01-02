@@ -106,6 +106,8 @@ What the reference build actually publishes, as of this version. Retained = R.
 | `jb-crawl/status`, `album` | R state | crawl progress |
 | `jb-crawl/cmd` | command | `crawl_now`, `album` |
 | `analysis/audio/fast`, `slow`, `events`, `status` | stream, R state, event, R state | see [audio-analysis.md](audio-analysis.md) |
+| `<source>/ready` | R state | a source declared `"ready": "topic"` says whether it can play now: `ready` (bool). jb-core holds its songs until true ([modules.md](modules.md), Sources) |
+| `<source>/library` (whole) | R state | a source declared `"library": "whole"`: `tracks`, each with `title`, `item_path` and exact tags; jb-library stores and always shows them ([modules.md](modules.md), Sources) |
 | `<module>/heartbeat` | event | liveness, every module |
 | `jb-admin/changed` | event | the owner changed settings, layouts or the theme: `{"what": [...], "at": ...}` (see [configuration.md](configuration.md)) |
 | `jb-admin/drive-offers` | R state | drives with new pictures or videos, to ask before importing them: `{"offers": [{"id", "label", "pictures", "videos"}]}`. A drive answered "not now" leaves the list until it's plugged in again |

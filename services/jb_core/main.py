@@ -13,7 +13,14 @@ from services.jb_core.end_guard import EndGuard
 from services.jb_core.phone_choice import PhoneChoice
 from services.jb_core.pick_doctor import HELPER_ADVICE, PickDoctor
 from services.jb_core.power import MENU_TIMEOUT_S, PowerMenu
-from services.jb_core.sources import HELPER, LOCAL, ONE_SONG, PHONE, cmd_topic, playable, source_of
+from services.jb_core.sources import HELPER, PHONE, cmd_topic, leave_action, one_song, playable, source_of
+from shared.sources import registry
+
+# Topics by declared source (shared/sources.py): a source plugs in by being
+# installed, with no name of it here.
+PLAY_ERRORS = registry().topics("play-error")
+ONE_SONG_NOW_PLAYING = registry().topics("now-playing", one_song=True)
+SOURCE_READY = registry().topics("ready", ready="topic")
 
 SERVICE_NAME = "jb-core"
 ENTRY_TIMEOUT_MS = 10000   # a waiting letter clears after this long with no digit
@@ -91,6 +98,9 @@ class Queue:
         # Bluetooth LE for a pick).
         self.helper_connected = False
         self.helper_sync: str | None = None
+        # Sources that say when they can play (declared "ready": "topic"):
+        # their jukebox/<id>/ready, by source id. Unknown = not ready.
+        self.source_ready: dict[str, bool] = {}
         # The source last told to play (sources.py): the one whose
         # now-playing counts, and the one pause/stop/resume go to. Only one
         # plays at a time -- starting the other pauses this one.
@@ -148,7 +158,7 @@ class Queue:
         return self.helper_connected and self.helper_sync not in SYNC_WAIT
 
     def can_play(self, track: dict | None) -> bool:
-        return playable(track, self.phone_ready, self.helper_ready)
+        return playable(track, self.phone_ready, self.helper_ready, self.source_ready)
 
     def refill_shuffle(self) -> None:
         source = self.shuffle_pool if self.shuffle_pool else self.library_tracks
@@ -217,11 +227,12 @@ async def try_autoplay(bus: Bus, q: Queue, log, delay: float = 0.0) -> None:
 
 
 async def play_track(bus: Bus, q: Queue, track: dict) -> None:
-    """Tell the track's source to play it. If the other source was playing,
-    it's paused (the phone) or stopped (a drive) first: one at a time."""
+    """Tell the track's source to play it. If another source was playing,
+    it's paused (the phone) or stopped (a one-song source, or one that can't
+    pause, such as records) first: one at a time."""
     source = source_of(track)
     if source != q.active and q.playing:
-        await bus.publish(cmd_topic(q.active), {"action": "stop" if q.active in ONE_SONG else "pause"})
+        await bus.publish(cmd_topic(q.active), {"action": leave_action(q.active)})
     q.active = source
     await bus.publish(cmd_topic(source),
                       {"action": "play_item", "item_path": track["item_path"], "title": track["title"]})
@@ -362,7 +373,7 @@ async def stop_after_last_song(bus: Bus, q: Queue, guard: EndGuard, log) -> None
     while True:
         await asyncio.sleep(0.1)
         title = guard.due(time.monotonic(), queue_empty=not q.upcoming() and not q.shuffle_active)
-        if title and q.active == PHONE:   # a drive song just ends; mpv doesn't move on
+        if title and not one_song(q.active):   # a one-song source just stops; only the phone moves on
             log.info("last song ending, stopping: %s", title)
             await source_action(bus, q, "stop")
             q.playing = False
@@ -569,8 +580,7 @@ async def main() -> None:
                 ):
                     asyncio.create_task(try_autoplay(bus, q, log, delay=RECONNECT_AUTOPLAY_DELAY_S))
 
-            elif topic in ("jukebox/jb-source-phone/play-error", "jukebox/jb-source-local/play-error",
-                           "jukebox/jb-source-helper/play-error"):
+            elif topic in PLAY_ERRORS:
                 # The commanded track never actually started (e.g. a stale
                 # item_path from a library snapshot crawled before the last
                 # AVRCP reconnect) -- don't sit believing it's "now playing"
@@ -635,11 +645,22 @@ async def main() -> None:
             elif topic == "jukebox/analysis/audio/fast":
                 q.doctor.sound(time.monotonic())
 
-            elif topic in ("jukebox/jb-source-local/now-playing", "jukebox/jb-source-helper/now-playing"):
-                # A drive song, or one from the helper app. When it ends,
-                # it just stops (no auto-advance to fight): play what's
-                # next, if anything.
-                source = LOCAL if "/jb-source-local/" in topic else HELPER
+            elif topic in SOURCE_READY:
+                # A source that says when it can play (records: not while
+                # the 440 is in Program mode). Whatever waited plays once
+                # it's ready.
+                sid = SOURCE_READY[topic]
+                was_ready = q.source_ready.get(sid, False)
+                q.source_ready[sid] = bool((payload or {}).get("ready"))
+                if q.source_ready[sid] and not was_ready and not q.playing and (q.manual or q.shuffle_active):
+                    log.info("%s is ready: playing what waited", sid)
+                    asyncio.create_task(try_autoplay(bus, q, log, delay=RECONNECT_AUTOPLAY_DELAY_S))
+
+            elif topic in ONE_SONG_NOW_PLAYING:
+                # A one-song source (a drive song, the helper app, a record).
+                # When it ends, it just stops (no auto-advance to fight):
+                # play what's next, if anything.
+                source = ONE_SONG_NOW_PLAYING[topic]
                 if q.active != source:
                     if payload.get("ended"):
                         log.info("%s song ended, but another source is playing", source)

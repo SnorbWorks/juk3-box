@@ -215,6 +215,9 @@ def test_the_overnight_restart_waits_for_quiet(tmp_path):
     assert not u.quiet()
     Admin.live = {"now_playing_helper": {"status": "paused"}, "now_playing": {"status": "stopped"}}
     assert u.quiet()
+    # Any other declared source counts too: no restart halfway through a record.
+    Admin.live = {"now_playing": {"status": "stopped"}, "now_playing:jb-source-records": {"status": "playing"}}
+    assert not u.quiet()
 
 
 def test_the_install_queue_follows_apt():

@@ -3,6 +3,7 @@ import time
 
 from shared import config, logging as jb_logging, pipewire as pw
 from shared.bus import Bus
+from shared.sources import registry
 from services.jb_audio.airplay import Receivers
 from services.jb_audio.outputs import Outputs, Settings
 from services.jb_audio.phone_volume import CONNECT_LEVEL, PhoneVolume, boot_id, is_new_connection
@@ -11,11 +12,8 @@ SERVICE_NAME = "jb-audio"
 # Volume is the DAC's, looked up by name: with whole-home on, the default
 # sink is jb-whole-home (a delay in front of the DAC), not the DAC itself.
 FALLBACK_SINK = "@DEFAULT_AUDIO_SINK@"
-SOURCES = {
-    "jukebox/jb-source-phone/now-playing": "phone",
-    "jukebox/jb-source-local/now-playing": "local",
-    "jukebox/jb-source-helper/now-playing": "helper",
-}
+# Every declared source's now-playing, by source id (shared/sources.py).
+SOURCES = registry().topics("now-playing")
 PHONE_CONNECTED = "jukebox/jb-source-phone/connected"
 # Which phone has the jukebox: "helper" is the app (its music comes by AirPlay).
 SOURCE = "jukebox/jb-core/source"
@@ -221,7 +219,7 @@ async def main() -> None:
                         source["kind"] = ((payload or {}).get("active") or {}).get("kind")
                     elif topic == PHONE_CONNECTED:
                         if not payload.get("connected"):
-                            outputs.source_status("phone", None)
+                            outputs.source_status("jb-source-phone", None)
                         await phone_connected(bus, log, outputs, phone, payload,
                                               app_has_it=source["kind"] == "helper")
                 except Exception:

@@ -553,3 +553,46 @@ def test_an_apple_music_song_counts_in_recents_and_most_played_but_never_joins_t
     assert t["last_played_at"] and t["duration_ms"] == 304800
     # A library song's now-playing isn't Apple Music's to count.
     assert not lib.CatalogPlays(db, Log()).record("Moon River", {"item_path": f"{helper}/i.1"})
+
+
+# -- Declared sources with a whole library (shared/sources.py), e.g. records --
+
+def record_sides(*titles, cover=None):
+    return [{"title": t, "artist": f"{t} artist", "album": "45", "genre": "Rock",
+             "item_path": f"record:A{i + 1}", **({"artwork_url": cover} if cover else {})}
+            for i, t in enumerate(titles)]
+
+
+def test_a_sources_whole_library_is_stored_with_its_tags(db):
+    lib.store_source(db, "jb-source-records", record_sides("Dancing Queen", cover="https://x/c.jpg"))
+    row = db.execute("SELECT phone_mac, phone_artist, phone_album, phone_genre, item_path, artwork_url, enriched"
+                     " FROM tracks").fetchone()
+    assert row == ("source:jb-source-records", "Dancing Queen artist", "45", "Rock", "record:A1",
+                   "https://x/c.jpg", 1)
+
+
+def test_a_source_song_without_a_cover_is_looked_up_and_without_an_artist_is_not(db):
+    songs = record_sides("Surrender") + [{"title": "Mystery", "item_path": "record:B2"}]
+    lib.store_source(db, "jb-source-records", songs)
+    got = dict(db.execute("SELECT title, enriched FROM tracks").fetchall())
+    assert got == {"Surrender": 0, "Mystery": 1}
+
+
+def test_source_songs_are_always_shown_and_never_taken_for_a_phone(db):
+    import asyncio
+    lib.upsert_tracks(db, MAC, crawl("Phone song"))
+    lib.store_source(db, "jb-source-records", record_sides("Dancing Queen"))
+    db.execute("UPDATE tracks SET last_played_at = 999 WHERE phone_mac = 'source:jb-source-records'")
+    assert lib.latest_phone(db) == MAC          # a source is no phone
+    snaps = lib.Snapshots(FakeBus(), db, Log())
+    snaps.mac = MAC
+    snaps.sources = ["source:jb-source-records"]
+    asyncio.run(snaps.publish())
+    titles = {t["title"] for t in snaps.bus.sent["jukebox/jb-library/tracks"]["tracks"]}
+    assert titles == {"Phone song", "Dancing Queen"}
+
+
+def test_a_side_removed_from_the_source_leaves_the_library(db):
+    lib.store_source(db, "jb-source-records", record_sides("A", "B", "C"))
+    lib.store_source(db, "jb-source-records", record_sides("A", "B"))
+    assert {r[0] for r in db.execute("SELECT title FROM tracks")} == {"A", "B"}

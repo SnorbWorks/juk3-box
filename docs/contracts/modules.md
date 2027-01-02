@@ -35,7 +35,29 @@ Every module ships a manifest beside its code (`services/<package>/module.json`)
 | `commands` | no | Actions its `cmd` topic accepts |
 | `settings` | no | The name of its settings file in `/etc/juk3-box/<name>.json`, if it has one |
 | `essential` | no | `true` if the jukebox can't work without it; the admin warns before restarting it |
+| `source` | for sources | How the source plays music, so jb-core, jb-library, jb-audio, the analyzer, the display and the screen follow it without naming it in code: see Sources, below |
 | `boards` | no | Per-board suggestions: `{"pi4": {"suggested": false, "why": "…", "cost": "about 30% of a core and 23 MB"}}`, by `shared/hardware.py`'s family names. Never a block: the admin labels it and asks before turning it on; the setup wizard starts that board with it off. Costs are measured on that board with music playing. Features inside a module (a setting) are in `hardware.FEATURES` |
+
+## Sources: the `source` declaration
+
+Every module with the `source` role declares how it plays (2027-01-01, `shared/sources.py`):
+
+```json
+"source": {"prefix": "record:", "one_song": true, "pause": false, "ready": "topic",
+           "library": "whole", "kind": "vinyl", "label": "Vinyl"}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `prefix` | The `item_path` prefix it plays, ending in `:` (`drive:`, `helper:`, `record:`). jb-core sends a pick to the source whose prefix matches, longest first |
+| `default` | `true` for the one source that plays everything no prefix claims (the Bluetooth phone). Only a built-in module may be the default |
+| `one_song` | Plays one song and stops, with `ended: true` in its now-playing; jb-core then plays what's next (no auto-advance to fight) |
+| `pause` | `false` if it can't pause (records): when another source takes over, or on pause, it gets `stop` |
+| `ready` | How jb-core knows it can play now: `always`; `topic` (it publishes retained `jukebox/<id>/ready` `{"ready": bool}`; unknown = not ready); or `phone` / `helper`, jb-core's own checks for those two |
+| `library` | `own` (jb-library has code for it: the phone, drives, the app) or `whole`: it publishes retained `jukebox/<id>/library` `{"tracks": [...]}` with exact tags (`title`, `item_path`, `artist`, `album`, `genre`, `album_track`, `artwork_url` or `artwork_key`), stored as phone_mac `source:<id>` and always shown |
+| `kind`, `label` | For people: the kind of source and its name on screens |
+
+Rules: an installed module can't take a built-in module's id, prefix or the default. A source with neither `prefix` nor `default` is ignored. If the reference sources' manifests can't be read, their declarations are built in, so the jukebox still plays. Modules read the declarations once when they start, so a new source takes effect as its install restarts them.
 
 ## Discovery: the registry
 

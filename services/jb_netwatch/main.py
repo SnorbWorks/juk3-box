@@ -24,6 +24,7 @@ from pathlib import Path
 from services.jb_netwatch import policy
 from services.jb_netwatch.setup_mode import SetupMode
 from shared.files import write_atomic
+from shared.sources import registry
 
 CHECK_EVERY_S = 30
 STATE_DIR = Path("/var/lib/juk3-box/netwatch")
@@ -35,8 +36,7 @@ KEEP_EVENTS = 500
 FORCE_REBOOT_AFTER_S = 180
 # What's playing, from the phone, a USB drive or the helper app (all report every few
 # seconds while a song plays).
-NOW_PLAYING_TOPICS = ["jukebox/jb-source-phone/now-playing", "jukebox/jb-source-local/now-playing",
-                      "jukebox/jb-source-helper/now-playing"]
+NOW_PLAYING_TOPICS = list(registry().topics("now-playing"))   # every declared source
 
 log = logging.getLogger("jb-netwatch")
 

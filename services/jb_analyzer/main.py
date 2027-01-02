@@ -40,6 +40,7 @@ import numpy as np
 
 from shared import config, logging as jb_logging, pipewire as pw
 from shared.bus import Bus
+from shared.sources import registry
 from services.jb_analyzer import ears as ears_lib
 from services.jb_analyzer.memory import MIN_COVERAGE, Store, load_arrays
 from services.jb_analyzer.songs import Songs
@@ -53,8 +54,8 @@ SLOW_EVERY_S = 2.0
 RESTART_DELAY_S = 3.0
 CLOCK_SLIP_S = 0.5                             # the audio's own clock this far from the system's: start it again
 STUDY_NICE = 15
-SOURCES = ("jukebox/jb-source-phone/now-playing", "jukebox/jb-source-local/now-playing",
-           "jukebox/jb-source-helper/now-playing")
+# Every declared source's now-playing (shared/sources.py).
+SOURCES = tuple(registry().topics("now-playing"))
 
 
 def capture_cmd(cfg: dict) -> list:
