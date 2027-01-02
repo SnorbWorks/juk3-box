@@ -118,11 +118,32 @@ All through-hole parts: the Pi socket, HiFiBerry header, Pico sockets, every JST
 - Cuprio's optional Pi-to-Pico UART jumpers on GP16/GP17: those pins are now the speaker relays and the record switch.
 - The power board's XT60 5 V input and the Pixel Shifter boards: replaced by the 12 V input with the on-board converter, and the built-in level shifter.
 
-## Open checks before the schematic
+## The board as drawn (EasyEDA, 2027-01-02)
+
+Project **Jukebox Motherboard** in the owner's EasyEDA Pro: schematic `P1` and board `PCB1`. Built by script from `hardware/motherboard/` (see its README).
+
+- **Schematic:** 141 parts, 122 nets, all by LCSC number. Its netlist matches `design.py` pin for pin (512 of 512). The 515 schematic-DRC warnings "wire has multiple net names X, X" are cosmetic: each wire stub carries its net name twice.
+- **Board:** 240 x 145.5 mm, 2 layers. Power runs down the left edge (12 V top-left, 5 V converter in the middle, 24 V bottom-left). The Pi sits face down in the middle with its header on the Pi's right long edge and its USB/Ethernet end past the top edge. The HiFiBerry is top-right, the Pico at the bottom centre, the plugs along the bottom edge, and the relay plugs on the right edge. 3.2 mm holes sit in the two bottom corners, with 2.7 mm holes under the Pi and HiFiBerry standoffs. Every plug, pin, card outline and pin 1 is labelled on the top silkscreen.
+- **Pi header checked:** Pi pin 1 lands on the inner row at the bottom, 8.4 mm up from the Pi outline's edge; the 5 V pins are on the outer row.
+- **Routing:** the power nets were routed first, then widened by script (up to 6 mm on the 12 V trunk to the fuses, 3 mm on the other main power paths), and the signals routed around them. **10 short connections are still unrouted** (the gate nets G12 and G24, FB5, LED24, and six small GND links near U4, U5 and U6). The ground pours are not on yet. Both were in progress when the browser tab froze.
+
+**Before ordering, power paths need hand work.** The autorouter packs power tracks too tightly to widen everywhere. About 90 power segments are still thinner than their current needs. The worst:
+- the Pi's 5 V feed (about 0.5 mm over 50 mm);
+- each LED output from its fuse to its plug (0.5 mm over 10 to 20 mm);
+- Q1 to RS1 on 24 V and Q2 to RS2 on 12 V (0.3 mm necks);
+- the 5 V branches from L1.
+
+They are fine electrically but would run hot. The fix is to drag them wider, or to draw copper areas for those nets, in the left power strip.
+
+## Open checks
 
 1. ~~HiFiBerry pins~~: answered 2027-01-02 from HiFiBerry's GPIO page (above). At layout: board outline, hole and jack positions from its 3D model.
-2. **The Pi's flipped header:** mirrored footprint, and the socket height that clears the Active Cooler with air to spare.
+2. **The Pi's flipped header:** footprint mirrored and pin 1 checked on the board (above). Still open: the socket height that clears the Active Cooler with air to spare.
 3. **The 12 V strip:** WS2815 chosen. Size the 12 V supply (about 300 to 350 W at full white) and fuses from the chosen reel's datasheet.
 4. ~~Encoder plug pin order~~: not needed, new cables (owner).
-5. **Servo plug:** Mini-Fit Jr 4 circuits, 2 rows, vertical through-hole header (Molex 5566 family; exact part numbers confirmed when the parts are picked in EasyEDA). Pre-crimped Mini-Fit Jr leads avoid buying a crimper.
+5. **Servo plug:** Mini-Fit Jr 4 circuits, 2 rows, vertical through-hole header (picked: Molex 39281043, LCSC C293502). Pre-crimped Mini-Fit Jr leads avoid buying a crimper.
 6. **Power board bug to check on the old design:** its level-bar fuse input is on a net named `5V_IN` while the supply is `5v_IN`; EasyEDA may treat them as two nets. Worth a DRC run on that board if it is ever reordered.
+7. **Order with 2 oz copper** (the board's power plan assumes it).
+8. **HiFiBerry jack side and hole positions:** placed as a standard HAT (65 x 56 mm, holes 3.5 mm in); check against HiFiBerry's 3D model.
+9. **Coin-cell holder BT1 polarity** on the footprint.
+10. **Keypad expander address** is now 0x20 (address pins tied low); the old module scanned at 0x27, so the firmware needs the new address.
