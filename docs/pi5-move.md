@@ -15,7 +15,7 @@ What changes after the move:
 | Background video | Hardware H.264, zero-copy | No hardware H.264 (HEVC only); the CPU decodes 720p30 H.264 easily | Measure; HEVC only if Chromium uses the hardware for it |
 | Memory | 1 GB; CMA cut to 256 MB, zram | 4 GB | Remove the Pi 4 squeezes later; keep module limits |
 | Wi-Fi | CYW43455, brcmfmac over SDIO; hung 3 times | The **same chip and driver** (a different SD host) | jb-netwatch stays; Ethernet is still the sure fix |
-| Power (through the header from the LRS-200-5) | 5 V on pins 2/4 | Same pins; without USB-PD the Pi 5 limits USB to 600 mA | **done**: `usb_max_current_enable=1` in `[pi5]` |
+| Power (through the header from the LRS-150F-5, 5 V 22 A; owner confirmed 2027-01-01) | 5 V on pins 2/4 | Same pins; without USB-PD the Pi 5 limits USB to 600 mA | **done**: `usb_max_current_enable=1` in `[pi5]` |
 | Board detection | — | — | **done**: `shared/hardware.py` (`board()`: model, family, LED driver, codecs) for the setup wizard and services |
 
 I said earlier that the Pi 5's Wi-Fi might not have the Pi 4's driver hangs. That was too hopeful: it uses the same Wi-Fi chip (CYW43455) and driver. The host side is different, so it may behave better, but jb-netwatch and the Ethernet option still matter.
