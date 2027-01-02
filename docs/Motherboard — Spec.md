@@ -101,6 +101,13 @@ On the board, as chips (JLC solders them): **TCA9548A** I2C mux at 0x70 (RESET o
 - **Power-on lights** for 24 V, 12 V and 5 V.
 - No test points (owner).
 
+## Silkscreen labels (owner, 2027-01-02)
+
+Top silkscreen names everything so the board can be wired without a drawing:
+- Every plug by what goes there (GRIPPER SERVO, TONEARM, LED MATRIX 1 ...), and every daughter card's outline and name (RASPBERRY PI 5, HIFIBERRY DAC+ ADC PRO, PICO 2) with pin 1 marked.
+- Every pin's job beside it: +, -, DAT, SDA, SCL, TX, RX, CLK, DT, SW, +5V, +12V, +24V, 3V3, GND.
+- Supply inputs with their voltage and polarity; fuses with what they protect.
+
 ## What the owner solders
 
 All through-hole parts: the Pi socket, HiFiBerry header, Pico sockets, every JST-XH and Mini-Fit Jr plug, the screw terminals, the keypad and spare headers, the bulk capacitors, the coin-cell holder if it's through-hole. Everything else arrives soldered.
