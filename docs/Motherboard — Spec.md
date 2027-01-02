@@ -17,7 +17,7 @@ One board for the **next** record jukebox, replacing the two boards the 440 uses
 | Card | How it fits | Notes |
 |---|---|---|
 | **Raspberry Pi 5** | **Upside down on top** of the motherboard: its own 2x20 header plugs into a 2x20 socket on the board. M2.5 standoffs on the Pi's 58 x 49 mm holes | Flipping the Pi **mirrors its header**: the socket's pin 1 is not where a HAT's would be. The footprint must be mirrored and checked before ordering. Its Ethernet and USB end sits **past the board's edge** (or over a cut-out), so the gap only has to clear the Active Cooler, as a HAT does. Keep the board under the Pi free of tall parts and leave air for the fan. The SD card ends up facing up (easy to reach) |
-| **HiFiBerry DAC+ ADC Pro** | Its own 2x20 header elsewhere on the board, right side up as on a Pi, with its own standoffs | Only the pins it uses are connected to the Pi socket: GPIO0/1 (ID chip), GPIO2/3 (I2C), GPIO18 to 21 (I2S), 5 V, 3.3 V, GND. Sits in the **audio corner** (below). Its jacks face a board edge |
+| **HiFiBerry DAC+ ADC Pro** | Its own 2x20 header elsewhere on the board, right side up as on a Pi, with its own standoffs (it ships with M2.5 x 12 mm spacers) | Pins it uses, per HiFiBerry's GPIO page: GPIO2/3 (pins 3, 5: I2C, "used for configuration"), GPIO18 to 21 (pins 12, 35, 38, 40: the sound interface), pins 27/28 (ID EEPROM, always reserved). No mute, reset or LED pins. Every power pin is connected too (5 V pins 2, 4; 3.3 V pins 1, 17; every GND), as HiFiBerry says a cabled connection needs. It has "three ultra-low-noise linear voltage regulators" and draws under 0.3 W. Sits in the **audio corner** (below). RCA outputs and the input jack face a board edge; exact positions from HiFiBerry's 3D model at layout. HiFiBerry calls anything but direct stacking "not a supported configuration": our short board traces are the same signals, so the risk is low, but it's ours |
 | **Raspberry Pi Pico 2** | Two 1x20 sockets | Still linked to the Pi by a short USB cable (the Pi's USB isn't on its header). Powered from the board's 5 V through a Schottky diode into VSYS, so it can't feed back into USB |
 
 ## Power
@@ -44,7 +44,7 @@ The Pi's 3.3 V and the Pico's 3.3 V stay separate. The Pi 5 powered through its 
 ## Keeping the audio clean
 
 - **Audio corner:** the HiFiBerry header at the opposite end from the 5 V converter and the LED terminals.
-- **Its power:** its 5 V through a ferrite and LC filter; if it takes 3.3 V from the header, that comes from its own low-noise regulator, not the Pi's 3.3 V (check the board first, see Open checks).
+- **Its power:** its 5 V through a ferrite and LC filter. Its 3.3 V pins stay on the Pi's 3.3 V: it draws only a few mA there (logic), and its own three low-noise regulators make the audio supplies from 5 V. A separate 3.3 V could mismatch the logic levels with the Pi, so no.
 - **LED current never crosses the audio or the Pi.** 12 V LED current runs between the 12 V input and the LED terminals on its own copper, there and back. Servo current does the same between the 24 V input and the servo plugs.
 - **One ground join**, near the inputs. No LED or servo return shares copper with the Pi, the Pico or the audio.
 - 2 layers, 2 oz copper on the power paths, solid ground pour.
@@ -60,37 +60,37 @@ Data from the Pi through a 74AHCT125 level shifter (built in, in place of the Pi
 | Upper | 12 V | about 108 | GPIO13 | Fused 3 A |
 | Keypad | **5 V** | 31 (RGBW single pixels) | GPIO12 | Fused 2.5 A |
 
-Each output is a pluggable screw terminal rated 10 A: power, GND, data. At full white the 12 V strips together draw roughly 15 to 18 A (check against the strip's datasheet); the platform's current caps keep real use well under that.
+Each output is a pluggable screw terminal rated 10 A, in the order **+, data, GND**. At full white the 12 V strips together draw roughly 15 to 18 A (check against the strip's datasheet); the platform's current caps keep real use well under that.
 
 ## Pico side (pins as the running firmware)
 
 | Plug | Pins | Notes |
 |---|---|---|
-| Gripper servo | +24 V, GND, GND, GP12 (TX), GP13 (RX) | Locking Molex Mini-Fit Jr (owner's choice) |
-| Magazine servo | +24 V, GND, GND, GP8 (TX), GP9 (RX) | Mini-Fit Jr |
-| Magazine encoder | GND, 3V3, mux channel 0 SDA/SCL, GND | Same pin order as the current board |
-| Gripper encoder | GND, 3V3, mux channel 1 SDA/SCL, GND | Same pin order as the current board |
-| Rotary knob | GND, 3V3, GP4 (SW), GP3 (DT), GP2 (CLK) | Same pin order as the current board |
+| Gripper servo | +24 V, GP12 (TX), GP13 (RX), GND | Locking Molex Mini-Fit Jr, 4 pins in 2 rows (+24 V and GND end up diagonal) |
+| Magazine servo | +24 V, GP8 (TX), GP9 (RX), GND | Mini-Fit Jr, 4 pins in 2 rows |
+| Magazine encoder | 3V3, mux channel 0 SDA, SCL, GND | |
+| Gripper encoder | 3V3, mux channel 1 SDA, SCL, GND | |
+| Rotary knob | 3V3, GP2 (CLK), GP3 (DT), GP4 (SW), GND | |
 | Keypad | All 16 expander pins + 3V3 + GND (2x10) | Rows P00 to P04, columns P05 to P07 and P10 to P12, CANCEL P13, P14 to P17 spare |
-| Service switch | GP10, GP11, GND | |
-| A/B side switch | GND, GP21 | |
-| Cam switch No. 1 | GND, GP27 | |
-| Tonearm switch | GND, GP28 | |
-| **Gripper record switch** (new) | GND, GP17 | Microswitch in the gripper arm |
-| Turntable relay | GP26, +5 V, GND | |
-| Amp relay | GP22, +5 V, GND | |
-| **Preamp relay** (new) | GP20, +5 V, GND | |
-| **Speaker relays** (new) | GP16, +5 V, GND | Both Valefod modules on this one plug |
-| Spare | GP7, GP14, GP18, GP19, 3V3, GND | A small header for later |
+| Service switch | GP10 (PROGRAM), GP11 (SET), GND | |
+| A/B side switch | GP21, GND | |
+| Cam switch No. 1 | GP27, GND | |
+| Tonearm switch | GP28, GND | |
+| **Gripper record switch** (new) | GP17, GND | Microswitch in the gripper arm |
+| Turntable relay | +5 V, GP26, GND | |
+| Amp relay | +5 V, GP22, GND | |
+| **Preamp relay** (new) | +5 V, GP20, GND | |
+| **Speaker relays** (new) | +5 V, GP16, GND | Both Valefod modules on this one plug |
+| Spare | 3V3, GP7, GP14, GP18, GP19, GND | A small header for later |
 
-Plugs are JST-XH unless noted. Every input from a plug gets a series resistor and ESD protection. Each relay signal gets a 10 kOhm pull-down so no relay clicks on while the Pico boots.
+**Pin order rule (owner): + first, signals in the middle, GND last**, so power and ground are never side by side. Two-pin switch plugs are signal, GND. The old boards' pin orders don't carry over (the owner makes new cables to fit). Plugs are JST-XH unless noted. Every input from a plug gets a series resistor and ESD protection. Each relay signal gets a 10 kOhm pull-down so no relay clicks on while the Pico boots.
 
 On the board, as chips (JLC solders them): **TCA9548A** I2C mux at 0x70 (RESET on GP6 with pull-up; channel 0 magazine, channel 1 gripper); **PCF8575** expander at 0x20 (address pins tied, so it can't drift; INT on GP5 with pull-up); 4.7 kOhm pull-ups on GP0/GP1.
 
 ## Pi side
 
-- **Clock:** RV-3032-C7 on the Pi's I2C, CR2032 holder, from the Pi's 3.3 V (owner: on the board on purpose, so nothing else plugs into the Pi).
-- **Two switch inputs** on a 3-pin plug: GPIO24, GND, GPIO23 (as the power board), with ESD protection.
+- **Clock:** RV-3032-C7 on the Pi's I2C with a CR2032 coin cell, from the Pi's 3.3 V (owner: on the board on purpose, so nothing else plugs into the Pi). The Pi 5's own clock needs its battery on a connector that faces the board once the Pi is flipped, and the official cell costs more; a CR2032 there would also need the Pi's charger left off. The board's own clock avoids all that for a dollar or two.
+- **Two switch inputs** on a 3-pin plug: GPIO23, GPIO24, GND, with ESD protection.
 - GPIO18 to 21 go only to the HiFiBerry. The Pi's I2C is shared by the clock and the HiFiBerry (different addresses).
 
 ## Extras (owner: yes)
@@ -111,9 +111,9 @@ All through-hole parts: the Pi socket, HiFiBerry header, Pico sockets, every JST
 
 ## Open checks before the schematic
 
-1. **HiFiBerry DAC+ ADC Pro:** which header pins it really uses, and whether it draws 3.3 V from the header (from its schematic or by meter).
+1. ~~HiFiBerry pins~~: answered 2027-01-02 from HiFiBerry's GPIO page (above). At layout: board outline, hole and jack positions from its 3D model.
 2. **The Pi's flipped header:** mirrored footprint, and the socket height that clears the Active Cooler with air to spare.
 3. **The 12 V strip:** type (WS2815 or similar) and its current per pixel, to size the 12 V supply and fuses.
-4. **Encoder plug pin order:** which pin is SDA and which SCL on the current board's encoder plugs, so the 440's cables fit.
-5. **Servo plug:** Mini-Fit Jr size (2x3 or 2x2 plus a separate signal plug) for 24 V power plus the two UART wires.
+4. ~~Encoder plug pin order~~: not needed, new cables (owner).
+5. **Servo plug:** Mini-Fit Jr 4 circuits, 2 rows, vertical through-hole header (Molex 5566 family; exact part numbers confirmed when the parts are picked in EasyEDA). Pre-crimped Mini-Fit Jr leads avoid buying a crimper.
 6. **Power board bug to check on the old design:** its level-bar fuse input is on a net named `5V_IN` while the supply is `5v_IN`; EasyEDA may treat them as two nets. Worth a DRC run on that board if it is ever reordered.
