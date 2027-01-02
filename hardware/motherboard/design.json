@@ -1,0 +1,1783 @@
+[
+{
+"ref": "J1",
+"lcsc": "C441204",
+"value": "24V IN",
+"section": "24V",
+"pins": {
+"1": "+24V_IN",
+"2": "GND_SRV"
+},
+"label": "24V IN"
+},
+{
+"ref": "D1",
+"lcsc": "C113998",
+"value": "SMBJ30A",
+"section": "24V",
+"pins": {
+"1": "+24V_IN",
+"2": "GND_SRV"
+},
+"label": null
+},
+{
+"ref": "U1",
+"lcsc": "C2941042",
+"value": "LM74700",
+"section": "24V",
+"pins": {
+"6": "+24V_IN",
+"3": "+24V_IN",
+"2": "GND_SRV",
+"5": "G24",
+"4": "+24V_P",
+"1": "VCAP24"
+},
+"label": null
+},
+{
+"ref": "C1",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "24V",
+"pins": {
+"1": "VCAP24",
+"2": "+24V_IN"
+},
+"label": null
+},
+{
+"ref": "Q1",
+"lcsc": "C67862",
+"value": "IRFH7440",
+"section": "24V",
+"pins": {
+"1": "+24V_IN",
+"2": "+24V_IN",
+"3": "+24V_IN",
+"4": "G24",
+"5": "+24V_P",
+"6": "+24V_P",
+"7": "+24V_P",
+"8": "+24V_P",
+"9": "+24V_P"
+},
+"label": null
+},
+{
+"ref": "RS1",
+"lcsc": "C393074",
+"value": "5mR",
+"section": "24V",
+"pins": {
+"1": "+24V_P",
+"2": "+24V"
+},
+"label": null
+},
+{
+"ref": "U2",
+"lcsc": "C49851",
+"value": "INA226 24V 0x40",
+"section": "24V",
+"pins": {
+"1": "GND",
+"2": "GND",
+"4": "PICO_SDA",
+"5": "PICO_SCL",
+"6": "+3V3_PICO",
+"7": "GND",
+"8": "+24V",
+"9": "+24V",
+"10": "+24V_P"
+},
+"label": null
+},
+{
+"ref": "C2",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "24V",
+"pins": {
+"1": "+3V3_PICO",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "F1",
+"lcsc": "C315961",
+"value": "RUEF300 GRIPPER",
+"section": "24V",
+"pins": {
+"1": "+24V",
+"2": "+24V_GRIP"
+},
+"label": null
+},
+{
+"ref": "F2",
+"lcsc": "C315961",
+"value": "RUEF300 MAGAZINE",
+"section": "24V",
+"pins": {
+"1": "+24V",
+"2": "+24V_MAG"
+},
+"label": null
+},
+{
+"ref": "C3",
+"lcsc": "C2960416",
+"value": "1000uF 35V",
+"section": "24V",
+"pins": {
+"1": "+24V_GRIP",
+"2": "GND_SRV"
+},
+"label": null
+},
+{
+"ref": "C4",
+"lcsc": "C2960416",
+"value": "1000uF 35V",
+"section": "24V",
+"pins": {
+"1": "+24V_MAG",
+"2": "GND_SRV"
+},
+"label": null
+},
+{
+"ref": "J2",
+"lcsc": "C293502",
+"value": "GRIPPER SERVO",
+"section": "24V",
+"pins": {
+"1": "+24V_GRIP",
+"2": "GRIP_TX_C",
+"3": "GRIP_RX_C",
+"4": "GND_SRV"
+},
+"label": "GRIPPER SERVO"
+},
+{
+"ref": "J3",
+"lcsc": "C293502",
+"value": "MAGAZINE SERVO",
+"section": "24V",
+"pins": {
+"1": "+24V_MAG",
+"2": "MAG_TX_C",
+"3": "MAG_RX_C",
+"4": "GND_SRV"
+},
+"label": "MAGAZINE SERVO"
+},
+{
+"ref": "R1",
+"lcsc": "C23140",
+"value": "33R",
+"section": "24V",
+"pins": {
+"1": "GRIP_TX",
+"2": "GRIP_TX_C"
+},
+"label": null
+},
+{
+"ref": "R2",
+"lcsc": "C23140",
+"value": "33R",
+"section": "24V",
+"pins": {
+"1": "GRIP_RX",
+"2": "GRIP_RX_C"
+},
+"label": null
+},
+{
+"ref": "R3",
+"lcsc": "C23140",
+"value": "33R",
+"section": "24V",
+"pins": {
+"1": "MAG_TX",
+"2": "MAG_TX_C"
+},
+"label": null
+},
+{
+"ref": "R4",
+"lcsc": "C23140",
+"value": "33R",
+"section": "24V",
+"pins": {
+"1": "MAG_RX",
+"2": "MAG_RX_C"
+},
+"label": null
+},
+{
+"ref": "R5",
+"lcsc": "C25804",
+"value": "10k",
+"section": "24V",
+"pins": {
+"1": "+24V",
+"2": "LED24"
+},
+"label": null
+},
+{
+"ref": "LED1",
+"lcsc": "C72043",
+"value": "24V ON",
+"section": "24V",
+"pins": {
+"2": "LED24",
+"1": "GND_SRV"
+},
+"label": null
+},
+{
+"ref": "RJ1",
+"lcsc": "C695817",
+"value": "GND JOIN",
+"section": "24V",
+"pins": {
+"1": "GND_SRV",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J4",
+"lcsc": "C98732",
+"value": "12V IN",
+"section": "12V",
+"pins": {
+"2": "+12V_IN",
+"1": "GND_LED"
+},
+"label": "12V IN"
+},
+{
+"ref": "D2",
+"lcsc": "C113988",
+"value": "SMBJ15A",
+"section": "12V",
+"pins": {
+"1": "+12V_IN",
+"2": "GND_LED"
+},
+"label": null
+},
+{
+"ref": "U3",
+"lcsc": "C2941042",
+"value": "LM74700",
+"section": "12V",
+"pins": {
+"6": "+12V_IN",
+"3": "+12V_IN",
+"2": "GND_LED",
+"5": "G12",
+"4": "+12V_P",
+"1": "VCAP12"
+},
+"label": null
+},
+{
+"ref": "C5",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "12V",
+"pins": {
+"1": "VCAP12",
+"2": "+12V_IN"
+},
+"label": null
+},
+{
+"ref": "Q2",
+"lcsc": "C67862",
+"value": "IRFH7440",
+"section": "12V",
+"pins": {
+"1": "+12V_IN",
+"2": "+12V_IN",
+"3": "+12V_IN",
+"4": "G12",
+"5": "+12V_P",
+"6": "+12V_P",
+"7": "+12V_P",
+"8": "+12V_P",
+"9": "+12V_P"
+},
+"label": null
+},
+{
+"ref": "C6",
+"lcsc": "C46867093",
+"value": "470uF 25V",
+"section": "12V",
+"pins": {
+"1": "+12V_P",
+"2": "GND_LED"
+},
+"label": null
+},
+{
+"ref": "C7",
+"lcsc": "C46867093",
+"value": "470uF 25V",
+"section": "12V",
+"pins": {
+"1": "+12V_P",
+"2": "GND_LED"
+},
+"label": null
+},
+{
+"ref": "RS2",
+"lcsc": "C695817",
+"value": "2mR",
+"section": "12V",
+"pins": {
+"1": "+12V_P",
+"2": "+12V"
+},
+"label": null
+},
+{
+"ref": "U4",
+"lcsc": "C49851",
+"value": "INA226 12V 0x41",
+"section": "12V",
+"pins": {
+"1": "GND",
+"2": "+3V3_PICO",
+"4": "PICO_SDA",
+"5": "PICO_SCL",
+"6": "+3V3_PICO",
+"7": "GND",
+"8": "+12V",
+"9": "+12V",
+"10": "+12V_P"
+},
+"label": null
+},
+{
+"ref": "C8",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "12V",
+"pins": {
+"1": "+3V3_PICO",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "F3",
+"lcsc": "C5373322",
+"value": "RUEF500 MATRIX 1",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "+12V_MX1"
+},
+"label": null
+},
+{
+"ref": "F4",
+"lcsc": "C5373322",
+"value": "RUEF500 MATRIX 2",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "+12V_MX2"
+},
+"label": null
+},
+{
+"ref": "F5",
+"lcsc": "C5373322",
+"value": "RUEF500 MATRIX 3",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "+12V_MX3"
+},
+"label": null
+},
+{
+"ref": "F6",
+"lcsc": "C5373322",
+"value": "RUEF500 RIGHT",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "+12V_RIGHT"
+},
+"label": null
+},
+{
+"ref": "F7",
+"lcsc": "C315961",
+"value": "RUEF300 UPPER",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "+12V_UPPER"
+},
+"label": null
+},
+{
+"ref": "F8",
+"lcsc": "C2760163",
+"value": "RUEF400 5V CONV",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "+12V_BUCK"
+},
+"label": null
+},
+{
+"ref": "J5",
+"lcsc": "C441205",
+"value": "LED MATRIX 1",
+"section": "12V",
+"pins": {
+"1": "+12V_MX1",
+"2": "DAT_MATRIX",
+"3": "GND_LED"
+},
+"label": "LED MATRIX 1"
+},
+{
+"ref": "J6",
+"lcsc": "C441204",
+"value": "LED MATRIX 2",
+"section": "12V",
+"pins": {
+"1": "+12V_MX2",
+"2": "GND_LED"
+},
+"label": "LED MATRIX 2"
+},
+{
+"ref": "J7",
+"lcsc": "C441204",
+"value": "LED MATRIX 3",
+"section": "12V",
+"pins": {
+"1": "+12V_MX3",
+"2": "GND_LED"
+},
+"label": "LED MATRIX 3"
+},
+{
+"ref": "J8",
+"lcsc": "C441205",
+"value": "LED RIGHT",
+"section": "12V",
+"pins": {
+"1": "+12V_RIGHT",
+"2": "DAT_RIGHT",
+"3": "GND_LED"
+},
+"label": "LED RIGHT"
+},
+{
+"ref": "J9",
+"lcsc": "C441205",
+"value": "LED UPPER",
+"section": "12V",
+"pins": {
+"1": "+12V_UPPER",
+"2": "DAT_UPPER",
+"3": "GND_LED"
+},
+"label": "LED UPPER"
+},
+{
+"ref": "R6",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "12V",
+"pins": {
+"1": "+12V",
+"2": "LED12"
+},
+"label": null
+},
+{
+"ref": "LED2",
+"lcsc": "C72043",
+"value": "12V ON",
+"section": "12V",
+"pins": {
+"2": "LED12",
+"1": "GND_LED"
+},
+"label": null
+},
+{
+"ref": "RJ2",
+"lcsc": "C695817",
+"value": "GND JOIN",
+"section": "12V",
+"pins": {
+"1": "GND_LED",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "U5",
+"lcsc": "C473372",
+"value": "TPS56C215",
+"section": "5V",
+"pins": {
+"1": "BOOT5",
+"2": "+12V_BUCK",
+"11": "+12V_BUCK",
+"3": "GND",
+"4": "GND",
+"5": "GND",
+"8": "GND",
+"9": "GND",
+"10": "GND",
+"6": "SW5",
+"7": "SW5",
+"12": "GND",
+"13": "FB5",
+"14": "SS5",
+"17": "VREG5",
+"18": "MODE5"
+},
+"label": null
+},
+{
+"ref": "C10",
+"lcsc": "C15850",
+"value": "10uF 25V",
+"section": "5V",
+"pins": {
+"1": "+12V_BUCK",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C11",
+"lcsc": "C15850",
+"value": "10uF 25V",
+"section": "5V",
+"pins": {
+"1": "+12V_BUCK",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C12",
+"lcsc": "C15850",
+"value": "10uF 25V",
+"section": "5V",
+"pins": {
+"1": "+12V_BUCK",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C13",
+"lcsc": "C15850",
+"value": "10uF 25V",
+"section": "5V",
+"pins": {
+"1": "+12V_BUCK",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C14",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "5V",
+"pins": {
+"1": "+12V_BUCK",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C15",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "5V",
+"pins": {
+"1": "BOOT5",
+"2": "SW5"
+},
+"label": null
+},
+{
+"ref": "L1",
+"lcsc": "C19267547",
+"value": "1.5uH 13A",
+"section": "5V",
+"pins": {
+"1": "SW5",
+"2": "+5V"
+},
+"label": null
+},
+{
+"ref": "C16",
+"lcsc": "C45783",
+"value": "22uF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C17",
+"lcsc": "C45783",
+"value": "22uF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C18",
+"lcsc": "C45783",
+"value": "22uF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C19",
+"lcsc": "C45783",
+"value": "22uF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C20",
+"lcsc": "C45783",
+"value": "22uF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C21",
+"lcsc": "C45783",
+"value": "22uF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C22",
+"lcsc": "C2927891",
+"value": "220uF 16V",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "R7",
+"lcsc": "C23242",
+"value": "75k",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "FB5"
+},
+"label": null
+},
+{
+"ref": "R8",
+"lcsc": "C25804",
+"value": "10k",
+"section": "5V",
+"pins": {
+"1": "FB5",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C23",
+"lcsc": "C388033",
+"value": "150pF",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "FB5"
+},
+"label": null
+},
+{
+"ref": "R9",
+"lcsc": "C22827",
+"value": "180k",
+"section": "5V",
+"pins": {
+"1": "VREG5",
+"2": "MODE5"
+},
+"label": null
+},
+{
+"ref": "R10",
+"lcsc": "C23196",
+"value": "51k",
+"section": "5V",
+"pins": {
+"1": "MODE5",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C24",
+"lcsc": "C19666",
+"value": "4.7uF",
+"section": "5V",
+"pins": {
+"1": "VREG5",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C25",
+"lcsc": "C21122",
+"value": "22nF",
+"section": "5V",
+"pins": {
+"1": "SS5",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "R11",
+"lcsc": "C21190",
+"value": "1k",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "LED5"
+},
+"label": null
+},
+{
+"ref": "LED3",
+"lcsc": "C72043",
+"value": "5V ON",
+"section": "5V",
+"pins": {
+"2": "LED5",
+"1": "GND"
+},
+"label": null
+},
+{
+"ref": "RS3",
+"lcsc": "C5375464",
+"value": "10mR",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "+5V_PI_S"
+},
+"label": null
+},
+{
+"ref": "U6",
+"lcsc": "C49851",
+"value": "INA226 PI 5V 0x44",
+"section": "5V",
+"pins": {
+"1": "+3V3_PICO",
+"2": "GND",
+"4": "PICO_SDA",
+"5": "PICO_SCL",
+"6": "+3V3_PICO",
+"7": "GND",
+"8": "+5V_PI_S",
+"9": "+5V_PI_S",
+"10": "+5V"
+},
+"label": null
+},
+{
+"ref": "C26",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "5V",
+"pins": {
+"1": "+3V3_PICO",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "F9",
+"lcsc": "C5373322",
+"value": "RUEF500 PI",
+"section": "5V",
+"pins": {
+"1": "+5V_PI_S",
+"2": "+5V_PI"
+},
+"label": null
+},
+{
+"ref": "F10",
+"lcsc": "C2760136",
+"value": "RUEF250 KEYPAD LED",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "+5V_KEYLED"
+},
+"label": null
+},
+{
+"ref": "F11",
+"lcsc": "C20801",
+"value": "1.1A RELAYS",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "+5V_RLY"
+},
+"label": null
+},
+{
+"ref": "D3",
+"lcsc": "C8678",
+"value": "SS34 PICO VSYS",
+"section": "5V",
+"pins": {
+"2": "+5V",
+"1": "PICO_VSYS"
+},
+"label": null
+},
+{
+"ref": "FB1",
+"lcsc": "C16902",
+"value": "HIFIBERRY 5V FILTER",
+"section": "5V",
+"pins": {
+"1": "+5V",
+"2": "+5V_HB"
+},
+"label": null
+},
+{
+"ref": "C27",
+"lcsc": "C96123",
+"value": "47uF",
+"section": "5V",
+"pins": {
+"1": "+5V_HB",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C28",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "5V",
+"pins": {
+"1": "+5V_HB",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C29",
+"lcsc": "C96123",
+"value": "47uF",
+"section": "5V",
+"pins": {
+"1": "+5V_PI",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "C30",
+"lcsc": "C96123",
+"value": "47uF",
+"section": "5V",
+"pins": {
+"1": "+5V_PI",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J10",
+"lcsc": "C2897421",
+"value": "RASPBERRY PI 5 (FACE DOWN)",
+"section": "PI",
+"pins": {
+"2": "PI_3V3",
+"1": "+5V_PI",
+"4": "PI_SDA",
+"3": "+5V_PI",
+"6": "PI_SCL",
+"5": "GND",
+"10": "GND",
+"11": "PI_GPIO18",
+"13": "GND",
+"15": "PI_GPIO23",
+"18": "PI_3V3",
+"17": "PI_GPIO24",
+"20": "PI_GPIO10",
+"19": "GND",
+"26": "GND",
+"28": "PI_ID_SD",
+"27": "PI_ID_SC",
+"29": "GND",
+"32": "PI_GPIO6",
+"31": "PI_GPIO12",
+"34": "PI_GPIO13",
+"33": "GND",
+"36": "PI_GPIO19",
+"37": "PI_GPIO20",
+"40": "GND",
+"39": "PI_GPIO21"
+},
+"label": "RASPBERRY PI 5"
+},
+{
+"ref": "J11",
+"lcsc": "C3012260",
+"value": "HIFIBERRY DAC+ ADC PRO",
+"section": "PI",
+"pins": {
+"1": "PI_3V3",
+"17": "PI_3V3",
+"2": "+5V_HB",
+"4": "+5V_HB",
+"3": "PI_SDA",
+"5": "PI_SCL",
+"12": "PI_GPIO18",
+"35": "PI_GPIO19",
+"38": "PI_GPIO20",
+"40": "PI_GPIO21",
+"27": "PI_ID_SD",
+"28": "PI_ID_SC",
+"6": "GND",
+"9": "GND",
+"14": "GND",
+"20": "GND",
+"25": "GND",
+"30": "GND",
+"34": "GND",
+"39": "GND"
+},
+"label": "HIFIBERRY DAC+ ADC PRO"
+},
+{
+"ref": "U7",
+"lcsc": "C36365",
+"value": "74AHCT125",
+"section": "PI",
+"pins": {
+"1": "GND",
+"4": "GND",
+"10": "GND",
+"13": "GND",
+"7": "GND",
+"14": "+5V",
+"2": "PI_GPIO10",
+"3": "DAT_MATRIX_B",
+"5": "PI_GPIO6",
+"6": "DAT_RIGHT_B",
+"9": "PI_GPIO13",
+"8": "DAT_UPPER_B",
+"12": "PI_GPIO12",
+"11": "DAT_KEY_B"
+},
+"label": null
+},
+{
+"ref": "C31",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "PI",
+"pins": {
+"1": "+5V",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "R12",
+"lcsc": "C23138",
+"value": "330R",
+"section": "PI",
+"pins": {
+"1": "DAT_MATRIX_B",
+"2": "DAT_MATRIX"
+},
+"label": null
+},
+{
+"ref": "R13",
+"lcsc": "C23138",
+"value": "330R",
+"section": "PI",
+"pins": {
+"1": "DAT_RIGHT_B",
+"2": "DAT_RIGHT"
+},
+"label": null
+},
+{
+"ref": "R14",
+"lcsc": "C23138",
+"value": "330R",
+"section": "PI",
+"pins": {
+"1": "DAT_UPPER_B",
+"2": "DAT_UPPER"
+},
+"label": null
+},
+{
+"ref": "R15",
+"lcsc": "C23138",
+"value": "330R",
+"section": "PI",
+"pins": {
+"1": "DAT_KEY_B",
+"2": "DAT_KEY"
+},
+"label": null
+},
+{
+"ref": "J12",
+"lcsc": "C441205",
+"value": "KEYPAD LED",
+"section": "PI",
+"pins": {
+"1": "+5V_KEYLED",
+"2": "DAT_KEY",
+"3": "GND"
+},
+"label": "KEYPAD LED 5V"
+},
+{
+"ref": "U8",
+"lcsc": "C5366550",
+"value": "RV-3032-C7",
+"section": "PI",
+"pins": {
+"1": "VBAT",
+"2": "PI_SDA",
+"4": "GND",
+"5": "GND",
+"6": "PI_3V3",
+"8": "PI_SCL"
+},
+"label": null
+},
+{
+"ref": "C32",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "PI",
+"pins": {
+"1": "PI_3V3",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "BT1",
+"lcsc": "C964758",
+"value": "CR2032",
+"section": "PI",
+"pins": {
+"1": "VBAT",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J13",
+"lcsc": "C144394",
+"value": "PI SWITCHES",
+"section": "PI",
+"pins": {
+"1": "PI_SW1_C",
+"2": "PI_SW2_C",
+"3": "GND"
+},
+"label": "PI SW"
+},
+{
+"ref": "R16",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PI",
+"pins": {
+"1": "PI_GPIO23",
+"2": "PI_SW1_C"
+},
+"label": null
+},
+{
+"ref": "R17",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PI",
+"pins": {
+"1": "PI_GPIO24",
+"2": "PI_SW2_C"
+},
+"label": null
+},
+{
+"ref": "U9",
+"lcsc": "C85364",
+"value": "SRV05-4",
+"section": "PI",
+"pins": {
+"1": "PI_SW1_C",
+"2": "GND",
+"3": "PI_SW2_C",
+"5": "PI_3V3"
+},
+"label": null
+},
+{
+"ref": "J14",
+"lcsc": "C2897383",
+"value": "PICO 2 PINS 1-20",
+"section": "PICO",
+"pins": {
+"1": "PICO_SDA",
+"2": "PICO_SCL",
+"3": "GND",
+"4": "KNOB_CLK",
+"5": "KNOB_DT",
+"6": "KNOB_SW",
+"7": "PCF_INT",
+"8": "GND",
+"9": "MUX_RST",
+"10": "SPARE_GP7",
+"11": "MAG_TX",
+"12": "MAG_RX",
+"13": "GND",
+"14": "SVC_PROG",
+"15": "SVC_SET",
+"16": "GRIP_TX",
+"17": "GRIP_RX",
+"18": "GND",
+"19": "SPARE_GP14"
+},
+"label": "PICO 2"
+},
+{
+"ref": "J15",
+"lcsc": "C2897383",
+"value": "PICO 2 PINS 21-40",
+"section": "PICO",
+"pins": {
+"2": "PICO_VSYS",
+"3": "GND",
+"5": "+3V3_PICO",
+"7": "SW_TONE",
+"8": "GND",
+"9": "SW_CAM",
+"10": "RLY_TT",
+"12": "RLY_AMP",
+"13": "GND",
+"14": "SW_AB",
+"15": "RLY_PRE",
+"16": "SPARE_GP19",
+"17": "SPARE_GP18",
+"18": "GND",
+"19": "SW_GRIPREC",
+"20": "RLY_SPK"
+},
+"label": null
+},
+{
+"ref": "R18",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "PICO",
+"pins": {
+"1": "PICO_SDA",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "R19",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "PICO",
+"pins": {
+"1": "PICO_SCL",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "U10",
+"lcsc": "C130026",
+"value": "TCA9548A 0x70",
+"section": "PICO",
+"pins": {
+"1": "GND",
+"2": "GND",
+"21": "GND",
+"3": "MUX_RST",
+"4": "ENC_MAG_SDA",
+"5": "ENC_MAG_SCL",
+"6": "ENC_GRIP_SDA",
+"7": "ENC_GRIP_SCL",
+"12": "GND",
+"22": "PICO_SCL",
+"23": "PICO_SDA",
+"24": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "C33",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "R20",
+"lcsc": "C25804",
+"value": "10k",
+"section": "PICO",
+"pins": {
+"1": "MUX_RST",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "R21",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "PICO",
+"pins": {
+"1": "ENC_MAG_SDA",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "R22",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "PICO",
+"pins": {
+"1": "ENC_MAG_SCL",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "R23",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "PICO",
+"pins": {
+"1": "ENC_GRIP_SDA",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "R24",
+"lcsc": "C23162",
+"value": "4.7k",
+"section": "PICO",
+"pins": {
+"1": "ENC_GRIP_SCL",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "J16",
+"lcsc": "C144395",
+"value": "MAGAZINE ENCODER",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"2": "ENC_MAG_SDA",
+"3": "ENC_MAG_SCL",
+"4": "GND"
+},
+"label": "MAG ENCODER"
+},
+{
+"ref": "J17",
+"lcsc": "C144395",
+"value": "GRIPPER ENCODER",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"2": "ENC_GRIP_SDA",
+"3": "ENC_GRIP_SCL",
+"4": "GND"
+},
+"label": "GRIP ENCODER"
+},
+{
+"ref": "U11",
+"lcsc": "C2863388",
+"value": "PCF8575 0x20",
+"section": "PICO",
+"pins": {
+"1": "PCF_INT",
+"2": "GND",
+"3": "GND",
+"21": "GND",
+"12": "GND",
+"22": "PICO_SCL",
+"23": "PICO_SDA",
+"24": "+3V3_PICO",
+"4": "KP_P00",
+"5": "KP_P01",
+"6": "KP_P02",
+"7": "KP_P03",
+"8": "KP_P04",
+"9": "KP_P05",
+"10": "KP_P06",
+"11": "KP_P07",
+"13": "KP_P10",
+"14": "KP_P11",
+"15": "KP_P12",
+"16": "KP_P13",
+"17": "KP_P14",
+"18": "KP_P15",
+"19": "KP_P16",
+"20": "KP_P17"
+},
+"label": null
+},
+{
+"ref": "C34",
+"lcsc": "C14663",
+"value": "100nF",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "R25",
+"lcsc": "C25804",
+"value": "10k",
+"section": "PICO",
+"pins": {
+"1": "PCF_INT",
+"2": "+3V3_PICO"
+},
+"label": null
+},
+{
+"ref": "J18",
+"lcsc": "C9900049144",
+"value": "KEYPAD",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"20": "GND",
+"2": "KP_P00",
+"3": "KP_P01",
+"4": "KP_P02",
+"5": "KP_P03",
+"6": "KP_P04",
+"7": "KP_P05",
+"8": "KP_P06",
+"9": "KP_P07",
+"10": "KP_P10",
+"11": "KP_P11",
+"12": "KP_P12",
+"13": "KP_P13",
+"14": "KP_P14",
+"15": "KP_P15",
+"16": "KP_P16",
+"17": "KP_P17"
+},
+"label": "KEYPAD"
+},
+{
+"ref": "R26",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "KNOB_CLK",
+"2": "KNOB_CLK_C"
+},
+"label": null
+},
+{
+"ref": "R27",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "KNOB_DT",
+"2": "KNOB_DT_C"
+},
+"label": null
+},
+{
+"ref": "R28",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "KNOB_SW",
+"2": "KNOB_SW_C"
+},
+"label": null
+},
+{
+"ref": "R29",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "SVC_PROG",
+"2": "SVC_PROG_C"
+},
+"label": null
+},
+{
+"ref": "R30",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "SVC_SET",
+"2": "SVC_SET_C"
+},
+"label": null
+},
+{
+"ref": "R31",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "SW_AB",
+"2": "SW_AB_C"
+},
+"label": null
+},
+{
+"ref": "R32",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "SW_CAM",
+"2": "SW_CAM_C"
+},
+"label": null
+},
+{
+"ref": "R33",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "SW_TONE",
+"2": "SW_TONE_C"
+},
+"label": null
+},
+{
+"ref": "R34",
+"lcsc": "C21190",
+"value": "1k",
+"section": "PICO",
+"pins": {
+"1": "SW_GRIPREC",
+"2": "SW_GRIPREC_C"
+},
+"label": null
+},
+{
+"ref": "U12",
+"lcsc": "C85364",
+"value": "SRV05-4",
+"section": "PICO",
+"pins": {
+"2": "GND",
+"5": "+3V3_PICO",
+"1": "KNOB_CLK_C",
+"3": "KNOB_DT_C",
+"4": "KNOB_SW_C",
+"6": "SVC_PROG_C"
+},
+"label": null
+},
+{
+"ref": "U13",
+"lcsc": "C85364",
+"value": "SRV05-4",
+"section": "PICO",
+"pins": {
+"2": "GND",
+"5": "+3V3_PICO",
+"1": "SVC_SET_C",
+"3": "SW_AB_C",
+"4": "SW_CAM_C",
+"6": "SW_TONE_C"
+},
+"label": null
+},
+{
+"ref": "U14",
+"lcsc": "C85364",
+"value": "SRV05-4",
+"section": "PICO",
+"pins": {
+"2": "GND",
+"5": "+3V3_PICO",
+"1": "SW_GRIPREC_C"
+},
+"label": null
+},
+{
+"ref": "J19",
+"lcsc": "C157991",
+"value": "ROTARY KNOB",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"2": "KNOB_CLK_C",
+"3": "KNOB_DT_C",
+"4": "KNOB_SW_C",
+"5": "GND"
+},
+"label": "KNOB"
+},
+{
+"ref": "J20",
+"lcsc": "C144394",
+"value": "SERVICE SWITCH",
+"section": "PICO",
+"pins": {
+"1": "SVC_PROG_C",
+"2": "SVC_SET_C",
+"3": "GND"
+},
+"label": "SERVICE"
+},
+{
+"ref": "J21",
+"lcsc": "C158012",
+"value": "A/B SIDE",
+"section": "PICO",
+"pins": {
+"1": "SW_AB_C",
+"2": "GND"
+},
+"label": "A/B SIDE"
+},
+{
+"ref": "J22",
+"lcsc": "C158012",
+"value": "CAM",
+"section": "PICO",
+"pins": {
+"1": "SW_CAM_C",
+"2": "GND"
+},
+"label": "CAM"
+},
+{
+"ref": "J23",
+"lcsc": "C158012",
+"value": "TONEARM",
+"section": "PICO",
+"pins": {
+"1": "SW_TONE_C",
+"2": "GND"
+},
+"label": "TONEARM"
+},
+{
+"ref": "J24",
+"lcsc": "C158012",
+"value": "GRIPPER RECORD",
+"section": "PICO",
+"pins": {
+"1": "SW_GRIPREC_C",
+"2": "GND"
+},
+"label": "GRIP REC"
+},
+{
+"ref": "J25",
+"lcsc": "C144394",
+"value": "TURNTABLE RELAY",
+"section": "PICO",
+"pins": {
+"1": "+5V_RLY",
+"2": "RLY_TT",
+"3": "GND"
+},
+"label": "TURNTABLE"
+},
+{
+"ref": "R35",
+"lcsc": "C25804",
+"value": "10k",
+"section": "PICO",
+"pins": {
+"1": "RLY_TT",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J26",
+"lcsc": "C144394",
+"value": "AMP RELAY",
+"section": "PICO",
+"pins": {
+"1": "+5V_RLY",
+"2": "RLY_AMP",
+"3": "GND"
+},
+"label": "AMP"
+},
+{
+"ref": "R36",
+"lcsc": "C25804",
+"value": "10k",
+"section": "PICO",
+"pins": {
+"1": "RLY_AMP",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J27",
+"lcsc": "C144394",
+"value": "PREAMP RELAY",
+"section": "PICO",
+"pins": {
+"1": "+5V_RLY",
+"2": "RLY_PRE",
+"3": "GND"
+},
+"label": "PREAMP"
+},
+{
+"ref": "R37",
+"lcsc": "C25804",
+"value": "10k",
+"section": "PICO",
+"pins": {
+"1": "RLY_PRE",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J28",
+"lcsc": "C144394",
+"value": "SPEAKERS RELAY",
+"section": "PICO",
+"pins": {
+"1": "+5V_RLY",
+"2": "RLY_SPK",
+"3": "GND"
+},
+"label": "SPEAKERS"
+},
+{
+"ref": "R38",
+"lcsc": "C25804",
+"value": "10k",
+"section": "PICO",
+"pins": {
+"1": "RLY_SPK",
+"2": "GND"
+},
+"label": null
+},
+{
+"ref": "J29",
+"lcsc": "C144397",
+"value": "SPARE",
+"section": "PICO",
+"pins": {
+"1": "+3V3_PICO",
+"2": "SPARE_GP7",
+"3": "SPARE_GP14",
+"4": "SPARE_GP18",
+"5": "SPARE_GP19",
+"6": "GND"
+},
+"label": "SPARE"
+}
+]
