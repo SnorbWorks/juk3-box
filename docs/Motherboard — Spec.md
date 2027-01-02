@@ -51,6 +51,8 @@ The Pi's 3.3 V and the Pico's 3.3 V stay separate. The Pi 5 powered through its 
 
 ## LED outputs
 
+**Strip: WS2815** (owner, 2027-01-02): 12 V, RGB, one pixel per LED, backup data line (tied to GND at each strip's first pixel). Keypad stays on 5 V RGBW single pixels.
+
 Data from the Pi through a 74AHCT125 level shifter (built in, in place of the Pixel Shifter boards) and a 330 Ohm resistor. Same Pi pins the platform uses now, so no software change.
 
 | Output | Volts | Pixels (estimate, as the 440) | Data | Power |
@@ -113,7 +115,7 @@ All through-hole parts: the Pi socket, HiFiBerry header, Pico sockets, every JST
 
 1. ~~HiFiBerry pins~~: answered 2027-01-02 from HiFiBerry's GPIO page (above). At layout: board outline, hole and jack positions from its 3D model.
 2. **The Pi's flipped header:** mirrored footprint, and the socket height that clears the Active Cooler with air to spare.
-3. **The 12 V strip:** type (WS2815 or similar) and its current per pixel, to size the 12 V supply and fuses.
+3. **The 12 V strip:** WS2815 chosen. Size the 12 V supply (about 300 to 350 W at full white) and fuses from the chosen reel's datasheet.
 4. ~~Encoder plug pin order~~: not needed, new cables (owner).
 5. **Servo plug:** Mini-Fit Jr 4 circuits, 2 rows, vertical through-hole header (Molex 5566 family; exact part numbers confirmed when the parts are picked in EasyEDA). Pre-crimped Mini-Fit Jr leads avoid buying a crimper.
 6. **Power board bug to check on the old design:** its level-bar fuse input is on a net named `5V_IN` while the supply is `5v_IN`; EasyEDA may treat them as two nets. Worth a DRC run on that board if it is ever reordered.
